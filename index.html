@@ -1584,15 +1584,17 @@
         state.open = {};
         state.confirmReset = false;
         els.intakeFallback.hidden = true;
+        /* どのクリアボタンからでも同じ結果にする：内容・全入力欄・URLを一括リセット */
+        els.urlInput.value = "";
+        els.pasteBox.value = "";
+        if (els.gokujanUrlInput) els.gokujanUrlInput.value = "";
         render();
         if (source === "intake") {
-          els.urlInput.value = "";
           setMsg(els.pasteMsg, "ok", "");
           setMsg(els.intakeMsg, "ok", "クリアしました。");
         } else if (source === "paste") {
-          els.pasteBox.value = "";
-          if (els.gokujanUrlInput) els.gokujanUrlInput.value = "";
-          setMsg(els.pasteMsg, "ok", "クリアしました.");
+          setMsg(els.intakeMsg, "ok", "");
+          setMsg(els.pasteMsg, "ok", "クリアしました。");
         } else {
           setMsg(els.pasteMsg, "ok", "");
         }
