@@ -500,6 +500,17 @@
       var HONOR_FILE = { E: "Ton", S: "Nan", W: "Shaa", N: "Pei", P: "Haku", F: "Hatsu", C: "Chun" };
       var HONOR_JP = { E: "東", S: "南", W: "西", N: "北", P: "白", F: "発", C: "中" };
 
+      /* 牌画像を先読みしておく（詳細を開くたびの再読み込みでチカチカしないように） */
+      (function preloadTiles() {
+        var files = ["Front.svg", "Blank.svg"];
+        ["Man", "Pin", "Sou"].forEach(function (b) {
+          for (var i = 1; i <= 9; i++) files.push(b + i + ".svg");
+          files.push(b + "5-Dora.svg");
+        });
+        ["Ton", "Nan", "Shaa", "Pei", "Haku", "Hatsu", "Chun"].forEach(function (h) { files.push(h + ".svg"); });
+        files.forEach(function (f) { var im = new Image(); im.src = TILE_DIR + f; });
+      })();
+
       function tileFileFor(code) {
         if (code === "?") return "Blank.svg";
         var suited = /^([0-9])([mps])(r?)$/.exec(code);
@@ -1548,6 +1559,9 @@
         render();
       }
       function clearAll(source) {
+        if (routeSyncEnabled && location.pathname !== "/") {
+          try { history.pushState(null, "", "/"); } catch (e) { /* noop */ }
+        }
         state.data = null;
         state.loadedVia = null;
         state.reviewKey = null;
@@ -1605,6 +1619,7 @@
           .then(function (json) {
             var data = convertGokujan(json, GOKUJAN_BASE + "/review/" + rid);
             applyDataset(data, "url");
+            syncRoute("gokujan", rid);
             setMsg(els.intakeMsg, "ok", "読み込みました：AIと分かれた " + data.moves.length + " 手を抽出しました。");
           })
           .catch(function (e) {
@@ -1647,6 +1662,7 @@
           .then(function (json) {
             var data = convertReview(rid, json);
             applyDataset(data, "url");
+            syncRoute("miai", rid);
             setMsg(els.intakeMsg, "ok", "読み込みました：AIと分かれた " + data.moves.length + " 手を抽出しました。");
           })
           .catch(function (e) {
@@ -1697,6 +1713,37 @@
           setMsg(els.pasteMsg, "err", "読み込めませんでした：" + (e && e.message ? e.message : "JSONの解析に失敗しました"));
         }
       }
+
+      /* ================= URL routing (/gokujan/<id>, /miai/<id>) ================= */
+      var routeSyncEnabled = true;
+      function syncRoute(kind, rid) {
+        if (!routeSyncEnabled) return;
+        var path = "/" + kind + "/" + rid;
+        if (location.pathname !== path) {
+          try { history.pushState(null, "", path); } catch (e) { /* file:// などでは失敗する */ }
+        }
+      }
+      function routeFromLocation() {
+        var m = /^\/(gokujan|miai)\/([0-9a-fA-F]{8,32})$/.exec(location.pathname);
+        if (!m) return false;
+        routeSyncEnabled = false;
+        if (m[1] === "gokujan") {
+          els.urlInput.value = GOKUJAN_BASE + "/review/" + m[2];
+          handleLoadGokujan(m[2]);
+        } else {
+          els.urlInput.value = MIAI_BASE + "/r/" + m[2];
+          handleLoad();
+        }
+        routeSyncEnabled = true;
+        return true;
+      }
+      window.addEventListener("popstate", function () {
+        if (!routeFromLocation() && state.data) {
+          routeSyncEnabled = false;
+          clearAll("other");
+          routeSyncEnabled = true;
+        }
+      });
 
       /* ================= events ================= */
       els.loadBtn.addEventListener("click", handleLoad);
@@ -1764,6 +1811,7 @@
         .map(function (c) { return tileHTML(c, {}); }).join("");
 
       render();
+      routeFromLocation();
     </script>
   </body>
 </html>
