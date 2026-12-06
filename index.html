@@ -1168,21 +1168,25 @@
         return typeof m.miai_step === "number" ? base + "?at=" + m.miai_step : base;
       }
 
-      /* ================= checked state (localStorage) ================= */
-      var LS_PREFIX = "miai-kento-checked:";
+      /* ================= checked state (in-memory only; ページを離れたら消える) ================= */
+      try { /* 旧版が localStorage に残したチェック状態を掃除する */
+        var legacyKeys = [];
+        for (var li = 0; li < localStorage.length; li++) {
+          var lk = localStorage.key(li);
+          if (lk && lk.indexOf("miai-kento-checked:") === 0) legacyKeys.push(lk);
+        }
+        legacyKeys.forEach(function (k) { localStorage.removeItem(k); });
+      } catch (e) { /* noop */ }
+      var checkedMemory = {};
       function loadChecked(reviewKey) {
-        try {
-          var raw = localStorage.getItem(LS_PREFIX + reviewKey);
-          if (!raw) return new Set();
-          var arr = JSON.parse(raw);
-          return new Set(Array.isArray(arr) ? arr.filter(function (k) { return typeof k === "string"; }) : []);
-        } catch (e) { return new Set(); }
+        var arr = checkedMemory[reviewKey];
+        return new Set(Array.isArray(arr) ? arr : []);
       }
       function saveChecked(reviewKey, set) {
-        try { localStorage.setItem(LS_PREFIX + reviewKey, JSON.stringify(Array.from(set))); } catch (e) { /* 保存できない環境ではその場限り */ }
+        checkedMemory[reviewKey] = Array.from(set);
       }
       function clearCheckedStored(reviewKey) {
-        try { localStorage.removeItem(LS_PREFIX + reviewKey); } catch (e) { /* noop */ }
+        delete checkedMemory[reviewKey];
       }
 
       /* ================= clipboard ================= */
