@@ -1833,9 +1833,12 @@
             if (state.leaveTimers[n1]) { window.clearTimeout(state.leaveTimers[n1]); delete state.leaveTimers[n1]; }
             if (state.leaving[n1]) delete state.leaving[n1];
             var nowChecked = !state.checked.has(key);
-            if (nowChecked) state.checked.add(key);
-            else state.checked.delete(key);
-            state.open = {}; // 済みトグルのたびに詳細は全部閉じる
+            if (nowChecked) {
+              state.checked.add(key);
+              state.open = {}; // 済みにする時だけ詳細を全部閉じる（外す時は閉じない）
+            } else {
+              state.checked.delete(key);
+            }
             if (state.reviewKey) saveChecked(state.reviewKey, state.checked);
             if (nowChecked && state.hideChecked) {
               /* 即消えだと押せたか分かりにくいので、済の見た目を一瞬見せてからフェードアウトさせる */
