@@ -1555,6 +1555,8 @@
           });
         }
         if (m.note) html += '<div class="note-text" style="margin-top:10px">' + esc(m.note) + "</div>";
+        html += '<div style="display:flex;justify-content:flex-end;margin-top:12px">' +
+          '<button type="button" class="copy-btn" data-close="' + m.n + '" aria-label="#' + m.n + ' の詳細を閉じる">閉じる</button></div>';
         return html + "</div></td></tr>";
       }
 
@@ -1836,6 +1838,16 @@
               window.setTimeout(function () { copyBtn.textContent = orig; }, 1800);
             });
           }
+          return;
+        }
+        var closeBtn = e.target.closest("[data-close]");
+        if (closeBtn) {
+          e.stopPropagation();
+          var n4 = parseInt(closeBtn.getAttribute("data-close"), 10);
+          state.open[n4] = false;
+          renderRows(state.data);
+          var rowEl = els.movesBody.querySelector('tr.move-row[data-n="' + n4 + '"]');
+          if (rowEl) rowEl.scrollIntoView({ block: "nearest" });
           return;
         }
         if (e.target.closest("[data-extlink]")) return; // ↗リンクは行トグルにしない
