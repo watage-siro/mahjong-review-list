@@ -1185,7 +1185,11 @@
         var base = data.review_url || (data.review_id
           ? (data.kind === "gokujan" ? GOKUJAN_BASE + "/review/" + data.review_id : MIAI_BASE + "/r/" + data.review_id)
           : MIAI_BASE);
-        return typeof m.miai_step === "number" ? base + "?at=" + m.miai_step : base;
+        if (typeof m.miai_step === "number") return base + "?at=" + m.miai_step;
+        if (data.kind === "gokujan" && typeof m.kyoku_index === "number" && typeof m.entry === "number") {
+          return base + "?kyoku=" + m.kyoku_index + "&turn=" + (typeof m.turn === "number" ? m.turn : 0) + "&entry=" + m.entry;
+        }
+        return base;
       }
 
       /* ================= checked state (in-memory only; ページを離れたら消える) ================= */
@@ -1502,7 +1506,7 @@
           html += "</span></td>";
           html += '<td class="c-link link-cell" data-label="レビュー">';
           if (state.loadedVia === "url") {
-            html += '<a href="' + esc(url) + '" target="_blank" rel="noopener" aria-label="Miaiでこの局面を開く" data-extlink="1">↗</a>';
+            html += '<a href="' + esc(url) + '" target="_blank" rel="noopener" aria-label="' + (data.kind === "gokujan" ? "極雀" : "Miai") + 'でこの局面を開く" data-extlink="1">↗</a>';
           }
           html += "</td></tr>";
           if (isOpen) html += detailRowHTML(data, m);
