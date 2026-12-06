@@ -418,7 +418,7 @@
             <span><b>C</b> 中</span>
             <span><b>5mr / 5pr / 5sr</b> 赤5</span>
           </div>
-          <p>「立直」「ポン」「スルー」は打牌ではなく行動の選択です。各行にはその判断時点の自分の手牌（ツモ牌は離して表示、副露があれば区切り線の右にまとめて表示）と打牌のツモ切り／手出し、自分の選択とAI推奨が表示されます。行をタップ／クリックすると詳細が開き、推奨候補の全リスト（自分の選択には「自分」、AI最善手には「AI推奨」のバッジ付き）が表示されます。各行の「✓」で確認済みにでき、済みにした手は薄く表示されます（確認済みはこのブラウザにレビューごとに保存され、同じレビューを読み直すと復元されます。概要の「確認済みをリセット」でまとめて解除できます）。URL読み込み時は「URLコピー」でその局面のレビューURLをコピーできます。</p>
+          <p>「立直」「ポン」「スルー」は打牌ではなく行動の選択です。各行にはその判断時点の自分の手牌（ツモ牌は離して表示、副露があれば区切り線の右にまとめて表示）と打牌のツモ切り／手出し、自分の選択とAI推奨が表示されます。行をタップ／クリックすると詳細が開き、推奨候補の全リスト（自分の選択には「自分」、AI最善手には「AI推奨」のバッジ付き）が表示されます。各行の「✓」で確認済みにでき、済みにした手は薄く表示されます（確認済みはページを開いている間だけ保持され、ページを離れる／再読み込みするとリセットされます。概要の「確認済みをリセット」でまとめて解除できます）。URL読み込み時は「URLコピー」でその局面のレビューURLをコピーできます。</p>
         </section>
       </div>
 
@@ -1572,6 +1572,8 @@
         render();
       }
       function clearAll(source) {
+        loadGen++;
+        setLoading(false);
         if (routeSyncEnabled && location.pathname !== "/") {
           try { history.pushState(null, "", "/"); } catch (e) { /* noop */ }
         }
@@ -1602,6 +1604,17 @@
         els.loadBtn.textContent = on ? "抽出中…" : "読み込む";
         els.loadingLine.hidden = !on;
       }
+      /* 読み込みの世代管理：新しい読み込みが始まったら、古いリクエストの結果は適用しない */
+      var loadGen = 0;
+      function sanitizeGokujanUrl(u) {
+        if (!u) return "";
+        try {
+          var url = new URL(u);
+          if (url.protocol !== "https:" || url.hostname !== "gokujan.com") return "";
+          if (!/^\/review\/[0-9a-fA-F]{8,32}$/.test(url.pathname)) return "";
+          return "https://gokujan.com" + url.pathname;
+        } catch (e) { return ""; }
+      }
       function fetchReviewResponse(url) {
         // 通信そのものの失敗（fetchの拒否＝ブラウザ側で届いていない）だけ、
         // 少し待って1回だけ自動でやり直す。HTTPエラーは対象外。
@@ -1616,6 +1629,7 @@
           setMsg(els.intakeMsg, "err", "極雀のレビューIDを読み取れませんでした。");
           return;
         }
+        var gen = ++loadGen;
         setMsg(els.intakeMsg, "ok", "");
         els.intakeFallback.hidden = true;
         setLoading(true);
@@ -1630,19 +1644,27 @@
             });
           })
           .then(function (json) {
-            var data = convertGokujan(json, GOKUJAN_BASE + "/review/" + rid);
+            if (gen !== loadGen) return;
+            var data;
+            try {
+              data = convertGokujan(json, GOKUJAN_BASE + "/review/" + rid);
+            } catch (ce) {
+              setMsg(els.intakeMsg, "err", "取得した解析データの変換に失敗しました：" + (ce && ce.message ? ce.message : "形式が想定外でした"));
+              return;
+            }
             applyDataset(data, "url");
             syncRoute("gokujan", rid);
             setMsg(els.intakeMsg, "ok", "読み込みました：AIと分かれた " + data.moves.length + " 手を抽出しました。");
           })
           .catch(function (e) {
+            if (gen !== loadGen) return;
             if (e && e.name === "TypeError") {
               setMsg(els.intakeMsg, "err", "極雀のURL読み込みは、このサイトのAPI機能が有効なホスティングでのみ使えます。下の「JSONを貼って読み込む」の極雀の手順でも読み込めます。");
             } else {
               setMsg(els.intakeMsg, "err", e && e.message ? e.message : "読み込みに失敗しました。");
             }
           })
-          .then(function () { setLoading(false); });
+          .then(function () { if (gen === loadGen) setLoading(false); });
       }
       function handleLoad() {
         var raw = els.urlInput.value.trim();
@@ -1657,6 +1679,7 @@
           return;
         }
         if (/^[0-9a-fA-F]{16}$/.test(raw)) { handleLoadGokujan(raw); return; }
+        var gen = ++loadGen;
         setMsg(els.intakeMsg, "ok", "");
         els.intakeFallback.hidden = true;
         setLoading(true);
@@ -1673,12 +1696,20 @@
             return r.json();
           })
           .then(function (json) {
-            var data = convertReview(rid, json);
+            if (gen !== loadGen) return;
+            var data;
+            try {
+              data = convertReview(rid, json);
+            } catch (ce) {
+              setMsg(els.intakeMsg, "err", "取得したレビューデータの変換に失敗しました：" + (ce && ce.message ? ce.message : "形式が想定外でした"));
+              return;
+            }
             applyDataset(data, "url");
             syncRoute("miai", rid);
             setMsg(els.intakeMsg, "ok", "読み込みました：AIと分かれた " + data.moves.length + " 手を抽出しました。");
           })
           .catch(function (e) {
+            if (gen !== loadGen) return;
             if (e && e.name === "TypeError") {
               // fetch自体が拒否された＝このブラウザ環境からMiaiへ届いていない。
               // 生JSONの貼り付けに誘導する（そちらは通信を伴わない）。
@@ -1689,9 +1720,10 @@
               setMsg(els.intakeMsg, "err", e && e.message ? e.message : "読み込みに失敗しました。");
             }
           })
-          .then(function () { setLoading(false); });
+          .then(function () { if (gen === loadGen) setLoading(false); });
       }
       function handlePasteLoad() {
+        loadGen++;
         var txt = els.pasteBox.value.trim();
         if (!txt) {
           setMsg(els.pasteMsg, "err", "JSONが空です。");
@@ -1701,7 +1733,7 @@
           var parsed = JSON.parse(txt);
           // 極雀の解析データ生JSON（{review: {kyokus: [...]}}）なら、extract.py と同じ変換を通す
           if (parsed && typeof parsed === "object" && parsed.review && Array.isArray(parsed.review.kyokus)) {
-            var gUrl = els.gokujanUrlInput ? els.gokujanUrlInput.value.trim() : "";
+            var gUrl = sanitizeGokujanUrl(els.gokujanUrlInput ? els.gokujanUrlInput.value.trim() : "");
             var convertedG = convertGokujan(parsed, gUrl);
             applyDataset(convertedG, gUrl ? "url" : "paste");
             setMsg(els.pasteMsg, "ok", "読み込みました（極雀の生データから変換：" + convertedG.moves.length + "手）。");

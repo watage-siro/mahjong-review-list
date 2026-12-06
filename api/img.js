@@ -1061,7 +1061,7 @@ const IMAGES = {
 
 module.exports = (req, res) => {
   const name = (req.query && req.query.name) || "";
-  const b64 = IMAGES[name];
+  const b64 = Object.hasOwn(IMAGES, name) ? IMAGES[name] : null;
   if (!b64) {
     res.status(404).send("not found");
     return;
