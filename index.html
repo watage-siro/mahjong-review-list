@@ -352,7 +352,6 @@
             </div>
             <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center">
               <a class="orig-link" id="origLink" href="#" target="_blank" rel="noopener" hidden>Miaiで元のレビューを開く ↗</a>
-              <button type="button" class="btn secondary" id="summaryClearBtn">クリア</button>
             </div>
           </div>
           <dl class="meta-grid" id="metaGrid"></dl>
@@ -470,7 +469,6 @@
         <textarea id="pasteBox" class="paste-box" placeholder='{"player":"…","moves":[ … ]}' spellcheck="false"></textarea>
         <div class="reload-actions">
           <button type="button" class="btn" id="pasteLoadBtn">読み込む</button>
-          <button type="button" class="btn secondary" id="pasteClearBtn">クリア</button>
           <span class="msg" id="pasteMsg" role="status" hidden></span>
         </div>
       </section>
@@ -1256,9 +1254,9 @@
 
       var els = {};
       ["urlInput", "loadBtn", "intakeClearBtn", "loadingLine", "intakeMsg", "intakeFallback", "apiLink", "resultRoot", "emptyState",
-       "sumTitle", "sumSub", "origLink", "summaryClearBtn", "metaGrid", "countRow", "progressRow",
+       "sumTitle", "sumSub", "origLink", "metaGrid", "countRow", "progressRow",
        "catProgressRow", "sevChips", "kindChips", "kindGroup", "hideCheckedChip", "hideCheckedCnt",
-       "resultLine", "movesBody", "emptyMsg", "legendTiles", "pasteBox", "pasteLoadBtn", "pasteClearBtn", "pasteMsg",
+       "resultLine", "movesBody", "emptyMsg", "legendTiles", "pasteBox", "pasteLoadBtn", "pasteMsg",
        "gokujanUrlInput"
       ].forEach(function (id) { els[id] = document.getElementById(id); });
 
@@ -1809,9 +1807,7 @@
       els.loadBtn.addEventListener("click", handleLoad);
       els.urlInput.addEventListener("keydown", function (e) { if (e.key === "Enter") handleLoad(); });
       els.intakeClearBtn.addEventListener("click", function () { clearAll("intake"); });
-      els.summaryClearBtn.addEventListener("click", function () { clearAll("summary"); });
       els.pasteLoadBtn.addEventListener("click", handlePasteLoad);
-      els.pasteClearBtn.addEventListener("click", function () { clearAll("paste"); });
       els.hideCheckedChip.addEventListener("click", function () {
         state.hideChecked = !state.hideChecked;
         renderControls(state.data);
