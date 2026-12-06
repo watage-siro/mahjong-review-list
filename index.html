@@ -75,8 +75,9 @@
       /* URL intake */
       .intake { background: rgba(30, 41, 59, 0.82); border: 1px solid var(--border-soft); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); }
       .page-head { margin-bottom: 14px; }
-      .page-title { font-size: 24px; font-weight: 900; letter-spacing: 0.02em; margin: 0; }
-      @media (min-width: 760px) { .page-title { font-size: 28px; } }
+      .page-title { font-size: 24px; font-weight: 900; letter-spacing: 0.02em; margin: 0; display: flex; align-items: center; gap: 10px; }
+      .page-title .title-icon { width: 34px; height: 34px; flex: none; }
+      @media (min-width: 760px) { .page-title { font-size: 28px; } .page-title .title-icon { width: 40px; height: 40px; } }
       .intake-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
       .intake-links { display: flex; gap: 8px; margin-left: auto; flex-wrap: wrap; }
       .intake h2 { font-size: 13px; letter-spacing: .07em; margin: 0; color: var(--dim); }
@@ -308,7 +309,7 @@
   <body>
     <div class="wrap">
       <header class="page-head">
-        <h1 class="page-title">麻雀AI解析補助ツール</h1>
+        <h1 class="page-title"><img class="title-icon" src="/favicon.svg" alt="" width="34" height="34">麻雀AI解析補助ツール</h1>
       </header>
       <!-- ===== URL intake ===== -->
       <section class="intake" aria-label="レビューURLから読み込む">
