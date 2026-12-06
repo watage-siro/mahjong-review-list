@@ -1,0 +1,1756 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="data:," />
+    <title>麻雀レビュー検討リスト（Miai＋極雀）</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&family=IBM+Plex+Mono:wght@500;600&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /* Miai検討リスト — Miai（riichi.miai.moe）専用の静的検討ツール。
+         配色は既存ツールと同じ濃紺系に固定（背景 #0f172a / パネル #1e293b /
+         アクセント cyan）。 */
+      :root {
+        color-scheme: dark;
+        --bg: #0f172a;
+        --surface: #1e293b;
+        --surface2: #162032;
+        --text: #e2e8f0;
+        --dim: #94a3b8;
+        --dim2: #64748b;
+        --border: #334155;
+        --border-soft: rgba(148, 163, 184, 0.18);
+        --accent: #22d3ee;
+        --accent-ink: #083344;
+        --accent-soft: rgba(34, 211, 238, 0.12);
+        --teal: #2dd4bf;
+        --radius: 14px;
+        --red: #fb923c;
+        --red-bg: rgba(245, 158, 11, 0.13);
+        --yellow: #facc15;
+        --yellow-bg: rgba(250, 204, 21, 0.10);
+        --gray: #94a3b8;
+        --gray-bg: rgba(148, 163, 184, 0.12);
+        --err: #f87171;
+      --red-strong: #f87171;
+      --red-strong-bg: rgba(248, 113, 113, 0.14);
+      --warning: #f59e0b;
+        --success: #22c55e;
+        --shadow: 0 10px 28px rgba(2, 6, 23, 0.45);
+      }
+      * { box-sizing: border-box; }
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+      body {
+        margin: 0;
+        background:
+          radial-gradient(1100px 520px at 50% -8%, rgba(34, 211, 238, 0.07) 0%, rgba(34, 211, 238, 0) 62%),
+          radial-gradient(ellipse at 50% 115%, #020614 0%, rgba(2, 6, 20, 0) 55%),
+          linear-gradient(180deg, #0f172a 0%, #0d1424 55%, #0f172a 100%);
+        background-attachment: fixed;
+        color: var(--text);
+        font-family: "Zen Kaku Gothic New", system-ui, -apple-system, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+        line-height: 1.55;
+        -webkit-font-smoothing: antialiased;
+      }
+      a { color: var(--accent); }
+      .mono { font-family: "IBM Plex Mono", ui-monospace, monospace; }
+      .wrap { max-width: 1080px; margin: 0 auto; padding: 20px 16px 56px; }
+      @media (min-width: 760px) { .wrap { padding: 28px 24px 72px; } }
+
+      /* URL intake */
+      .intake { background: rgba(30, 41, 59, 0.82); border: 1px solid var(--border-soft); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); }
+      .intake-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+      .intake h2 { font-size: 13px; letter-spacing: .07em; margin: 0; color: var(--dim); }
+      .miai-link { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--accent); color: var(--accent); text-decoration: none; font-weight: 800; font-size: 13px; padding: 7px 13px; border-radius: 999px; white-space: nowrap; min-height: 36px; }
+      .miai-link:hover { background: var(--accent-soft); }
+      .intake-row { display: flex; gap: 8px; flex-wrap: wrap; }
+      .intake-row input[type="text"] {
+        flex: 1 1 240px; min-height: 44px; border: 1px solid var(--border); border-radius: 10px;
+        background: var(--bg); color: var(--text); padding: 10px 12px; font-size: 14px;
+        font-family: "IBM Plex Mono", ui-monospace, monospace;
+      }
+      .intake-row input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+      .load-btn {
+        border: 0; background: var(--accent); color: var(--accent-ink); font-weight: 900; font-size: 14px;
+        padding: 10px 20px; border-radius: 999px; cursor: pointer; min-height: 44px; white-space: nowrap; font-family: inherit;
+      }
+      .load-btn:disabled { opacity: .55; cursor: wait; }
+      .intake-clear {
+        border: 1px solid var(--border); background: var(--surface); color: var(--text); font-weight: 800; font-size: 14px;
+        padding: 10px 18px; border-radius: 999px; cursor: pointer; min-height: 44px; white-space: nowrap; font-family: inherit;
+      }
+      .intake-clear:disabled { opacity: .55; cursor: wait; }
+      .intake-msg { font-size: 13px; font-weight: 700; margin-top: 10px; }
+      .intake-msg.ok { color: var(--accent); }
+      .intake-msg.err { color: var(--err); }
+      .intake-fallback { font-size: 12.5px; color: var(--dim); margin-top: 8px; background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+      .intake-fallback a { font-weight: 700; }
+      .intake-hint { font-size: 12.5px; color: var(--dim); margin: 8px 0 0; }
+      .loading-line { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--dim); margin-top: 10px; }
+      .spinner { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--border); border-top-color: var(--accent); animation: spin 0.8s linear infinite; flex: 0 0 auto; }
+      @keyframes spin { to { transform: rotate(360deg); } }
+      @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
+
+      /* summary */
+      .summary { background: rgba(30, 41, 59, 0.82); border: 1px solid var(--border-soft); border-radius: var(--radius); padding: 18px 18px 14px; margin-top: 16px; box-shadow: var(--shadow); }
+      .summary-top { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: flex-start; }
+      .summary h1 { font-size: 24px; line-height: 1.2; margin: 0; font-weight: 900; letter-spacing: .01em; }
+      @media (min-width: 760px) { .summary h1 { font-size: 30px; } }
+      .sub { color: var(--dim); font-size: 13px; margin-top: 4px; }
+      .orig-link { display: inline-flex; align-items: center; gap: 6px; background: var(--accent); color: var(--accent-ink); text-decoration: none; font-weight: 700; font-size: 13px; padding: 9px 14px; border-radius: 999px; white-space: nowrap; min-height: 36px; }
+      .orig-link:hover { opacity: .92; }
+      .meta-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin: 16px 0 0; padding: 0; }
+      @media (min-width: 760px) { .meta-grid { grid-template-columns: repeat(4, 1fr); } }
+      .meta-cell { background: var(--surface); padding: 10px 12px; }
+      .meta-cell dt { font-size: 11px; letter-spacing: .06em; color: var(--dim); font-weight: 700; }
+      .meta-cell dd { margin: 2px 0 0; font-weight: 900; font-size: 17px; }
+      .meta-cell dd small { font-size: 12px; font-weight: 700; color: var(--dim); }
+      .count-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center; font-size: 13px; }
+      .count-row .label { color: var(--dim); font-weight: 700; }
+
+      /* checked-off progress */
+      .progress-row { display: flex; flex-wrap: wrap; gap: 8px 12px; margin-top: 10px; align-items: center; font-size: 13px; }
+      .progress-label { font-weight: 700; color: var(--dim); }
+      .progress-label strong { color: var(--text); font-size: 14px; }
+      .progress-track { display: inline-block; width: 160px; max-width: 45vw; height: 8px; background: var(--surface2); border-radius: 99px; overflow: hidden; }
+      .progress-track i { display: block; height: 100%; background: var(--success); border-radius: 99px; transition: width .25s ease; }
+      .progress-note { font-size: 12px; color: var(--dim2); }
+      .reset-btn {
+        border: 1px solid var(--border); background: var(--surface); color: var(--text);
+        font-weight: 800; font-size: 12.5px; padding: 6px 12px; border-radius: 999px;
+        cursor: pointer; min-height: 32px; white-space: nowrap; font-family: inherit;
+      }
+      .reset-btn:hover { background: var(--accent-soft); }
+      .reset-btn.danger { border-color: var(--err); color: var(--err); background: rgba(248, 113, 113, 0.14); }
+      .reset-confirm { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12.5px; font-weight: 700; color: var(--err); }
+      .cat-progress-row { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 8px; align-items: center; font-size: 13px; }
+      .cat-progress { display: inline-flex; align-items: center; gap: 7px; }
+      .cat-progress-label { font-weight: 700; color: var(--dim); }
+      .cat-progress-label strong { color: var(--text); font-size: 13.5px; }
+      .cat-track { display: inline-block; width: 84px; max-width: 30vw; height: 7px; background: var(--surface2); border-radius: 99px; overflow: hidden; }
+      .cat-track i { display: block; height: 100%; border-radius: 99px; transition: width .25s ease; background: var(--gray); }
+      .cat-track.sev-da i { background: var(--red-strong); }
+      .cat-track.sev-aku i { background: var(--red); }
+      .cat-track.sev-kan i { background: var(--yellow); }
+      .cat-track.sev-other i { background: var(--gray); }
+
+      /* severity badge （大悪手 / 悪手 / 緩手 / 微差） */
+      .badge { display: inline-flex; align-items: center; gap: 4px; font-weight: 900; font-size: 12px; padding: 3px 9px; border-radius: 999px; white-space: nowrap; line-height: 1.4; }
+      .badge-da { background: var(--red-strong-bg); color: var(--red-strong); border: 1px solid var(--red-strong); }
+      .badge-aku { background: var(--red-bg); color: var(--red); border: 1px solid var(--red); }
+      .badge-kan { background: var(--yellow-bg); color: var(--yellow); border: 1px solid var(--warning); }
+      .badge-other { background: var(--gray-bg); color: var(--gray); border: 1px solid var(--border); }
+      .badge-done { background: rgba(34, 197, 94, 0.14); color: var(--success); border: 1px solid var(--success); margin-left: 5px; }
+
+      /* controls */
+      .controls { background: rgba(30, 41, 59, 0.82); border: 1px solid var(--border-soft); border-radius: var(--radius); padding: 16px; margin-top: 16px; box-shadow: var(--shadow); }
+      .controls h2 { font-size: 13px; letter-spacing: .07em; margin: 0 0 10px; color: var(--dim); }
+      .ctrl-row { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; }
+      .ctrl-group { min-width: 0; }
+      .ctrl-group .glabel { font-size: 12px; font-weight: 900; margin-bottom: 6px; }
+      .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+      .chip { border: 1px solid var(--border); background: var(--surface); padding: 7px 13px; border-radius: 999px; font-weight: 800; font-size: 13px; cursor: pointer; min-height: 36px; color: var(--text); font-family: inherit; }
+      .chip .cnt { font-family: "IBM Plex Mono", monospace; font-size: 12px; opacity: .75; margin-left: 2px; }
+      .chip[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+      .result-line { margin-top: 12px; font-size: 13px; color: var(--dim); }
+      .result-line strong { color: var(--text); }
+
+      /* tiles: CC0 FluffyStuff SVG set. Face SVGs are transparent outside
+         the glyph, so the Front plate is layered underneath; the glyph
+         is scaled to 80% and centered. Code captioned underneath. */
+      .tile { display: inline-flex; flex-direction: column; align-items: center; justify-content: flex-start; width: 37px; vertical-align: middle; line-height: 1; flex: 0 0 auto; }
+      .tile.small { width: 28px; }
+      .tile.small .tile-code { font-size: 7.5px; }
+      .tile.choice { width: 24px; }
+      .tile.choice .tile-code { font-size: 8px; }
+      .tile.choice .tile-face { border-radius: 3px; }
+      .tile.mini { width: 26px; }
+      .tile.mini .tile-code { display: none; }
+      .tile.mini .tile-face { border-radius: 3px; }
+      .tile-face { position: relative; display: block; width: 100%; aspect-ratio: 3 / 4; border-radius: 4px; filter: drop-shadow(0 2px 3px rgba(2, 6, 23, .55)); }
+      .tile-plate { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+      .tile-img { position: absolute; inset: 10%; width: 80%; height: 80%; display: block; }
+      .tile-code { font-family: "IBM Plex Mono", monospace; font-size: 8.5px; font-weight: 600; color: var(--dim); margin-top: 2px; letter-spacing: .02em; }
+      .tile.marked .tile-face { outline: 2px solid var(--accent); outline-offset: 1px; border-radius: 5px; }
+      .action-badge { display: inline-flex; align-items: center; padding: 4px 9px; border-radius: 6px; background: var(--text); color: var(--bg); font-size: 12.5px; font-weight: 900; white-space: nowrap; }
+      .action-badge.subtle { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+      .pi { font-family: "IBM Plex Mono", monospace; font-size: 12.5px; color: var(--dim); font-weight: 600; white-space: nowrap; }
+      .pi b { color: var(--text); }
+      .draw-badge { display: inline-flex; align-items: center; font-size: 11px; font-weight: 900; padding: 2px 8px; border-radius: 999px; white-space: nowrap; line-height: 1.5; }
+      .draw-badge.is-giri { background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent); }
+      .draw-badge.is-dashi { background: var(--gray-bg); color: var(--text); border: 1px solid var(--border); }
+
+      /* hand strip: one flat flex row, every tile a direct flex item so
+         the whole hand shrinks evenly on narrow phones. */
+      .hand-strip { display: flex; flex-wrap: nowrap; gap: 2px; align-items: flex-start; width: 100%; max-width: 100%; min-width: 0; }
+      .hand-strip .tile.mini { flex: 1 1 0; width: auto; min-width: 0; max-width: 26px; }
+      .hand-strip .tile.mini.tsumo-tile { margin-left: 6px; }
+      .hand-strip .tile.mini.meld-first { margin-left: 6px; }
+      .hand-divider { flex: 0 0 auto; width: 1px; align-self: stretch; background: var(--border); margin-left: 6px; }
+      td.c-choices { min-width: 0; max-width: 100%; }
+      .choice-pair { display: flex; flex-wrap: wrap; gap: 6px 22px; align-items: center; margin-top: 8px; }
+      .choice-part { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+      .choice-cap { font-size: 11px; font-weight: 900; color: var(--dim); letter-spacing: .05em; white-space: nowrap; }
+
+      /* table */
+      .table-wrap { margin-top: 16px; background: rgba(30, 41, 59, 0.82); border: 1px solid var(--border-soft); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); }
+      table.moves { width: 100%; border-collapse: collapse; font-size: 14px; }
+      table.moves thead th { font-size: 11px; letter-spacing: .06em; text-align: left; color: var(--dim); padding: 11px 10px; background: var(--surface2); border-bottom: 1px solid var(--border); white-space: nowrap; }
+      table.moves tbody td { padding: 11px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+      table.moves tbody tr.move-row { cursor: pointer; }
+      table.moves tbody tr.move-row:hover { background: var(--accent-soft); }
+      table.moves tbody tr.move-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+      .kyoku-cell { font-weight: 900; white-space: nowrap; }
+      .subcell { font-size: 12px; color: var(--dim); white-space: nowrap; }
+      .rank-cell { font-family: "IBM Plex Mono", monospace; font-weight: 600; white-space: nowrap; }
+      .link-cell a { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 999px; border: 1px solid var(--border); text-decoration: none; font-size: 15px; }
+      table.moves tbody tr.move-row.is-checked { background: rgba(2, 6, 23, 0.35); }
+      table.moves tbody tr.move-row.is-checked td { opacity: .62; }
+      table.moves tbody tr.move-row.is-checked td.c-check { opacity: 1; }
+      .row-actions { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+      .check-btn {
+        display: inline-flex; align-items: center; justify-content: center;
+        width: 32px; height: 32px; min-height: 32px; border-radius: 999px;
+        border: 1px solid var(--border); background: var(--surface2); color: var(--dim);
+        font-size: 15px; font-weight: 900; cursor: pointer; font-family: inherit; padding: 0;
+      }
+      .check-btn.on { background: var(--success); border-color: var(--success); color: #052e12; }
+      .copy-btn {
+        border: 1px solid var(--border); background: var(--surface); color: var(--text);
+        font-weight: 800; font-size: 13px; padding: 8px 14px; border-radius: 999px;
+        cursor: pointer; min-height: 36px; white-space: nowrap; font-family: inherit;
+      }
+      .copy-btn:hover { background: var(--accent-soft); }
+      .copy-btn.small { font-size: 11.5px; padding: 5px 10px; min-height: 32px; }
+      .detail-row td { background: var(--surface2); padding: 14px 14px 16px; cursor: default; }
+      .detail-box { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+      .detail-box h3 { margin: 0 0 8px; font-size: 12px; letter-spacing: .06em; color: var(--dim); }
+      .pi-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+      .pi-item { display: inline-flex; align-items: center; gap: 5px; background: var(--surface2); border-radius: 7px; padding: 3px 7px 3px 3px; }
+      .pi-item.is-player { outline: 2px solid var(--accent); }
+      .pi-item.is-top { outline: 2px solid var(--teal); }
+      .pi-item .tag { font-size: 11px; background: var(--accent-soft); color: var(--accent); font-weight: 900; padding: 1px 6px; border-radius: 99px; white-space: nowrap; }
+      .pi-item .tag.tag-top { background: var(--yellow-bg); color: var(--yellow); }
+      .detail-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+      .note-text { font-size: 13px; background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.35); color: #fde68a; border-radius: 8px; padding: 8px 10px; }
+      .empty { padding: 36px 16px; text-align: center; color: var(--dim); font-weight: 700; }
+
+      @media (max-width: 759px) {
+        table.moves thead { display: none; }
+        table.moves, table.moves tbody { display: block; }
+        table.moves tbody tr.move-row { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 12px 14px; border-bottom: 1px solid var(--border); }
+        table.moves tbody tr.move-row td { border: 0; padding: 2px 0; }
+        table.moves tbody tr.detail-row { display: block; }
+        table.moves tbody tr.detail-row td { display: block; padding: 12px; }
+        td.c-kyoku { grid-column: 1; grid-row: 1; }
+        td.c-sev { grid-column: 2; grid-row: 1; justify-self: end; }
+        td.c-turn { grid-column: 1; grid-row: 2; }
+        td.c-rank { grid-column: 2; grid-row: 2; justify-self: end; }
+        td.c-choices { grid-column: 1 / -1; grid-row: 3; }
+        td.c-check { grid-column: 1; grid-row: 4; }
+        td.c-link { grid-column: 2; grid-row: 4; justify-self: end; }
+        table.moves td::before { content: attr(data-label); font-size: 11px; font-weight: 900; color: var(--dim); letter-spacing: .05em; display: block; margin-bottom: 1px; }
+        td.c-kyoku::before, td.c-sev::before { display: none; }
+      }
+
+      /* panels */
+      .panel { background: rgba(30, 41, 59, 0.82); border: 1px solid var(--border-soft); border-radius: var(--radius); padding: 16px; margin-top: 16px; box-shadow: var(--shadow); }
+      .panel h2 { margin: 0 0 8px; font-size: 16px; font-weight: 900; }
+      .panel p { font-size: 13.5px; color: var(--dim); margin: 6px 0; }
+      .panel code { background: var(--surface2); padding: 1px 5px; border-radius: 4px; font-size: 12.5px; }
+      .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; margin-top: 8px; }
+      .legend span b { font-family: "IBM Plex Mono", monospace; }
+      .legend-tiles { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+      .empty-state { text-align: center; padding: 32px 16px; }
+      .empty-state h2 { font-size: 18px; }
+      .empty-state p { max-width: 560px; margin-left: auto; margin-right: auto; }
+      textarea.paste-box { width: 100%; min-height: 130px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); color: var(--text); padding: 10px; font-family: "IBM Plex Mono", monospace; font-size: 12px; line-height: 1.5; resize: vertical; }
+      .reload-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; align-items: center; }
+      .btn { border: 0; background: var(--accent); color: var(--accent-ink); font-weight: 900; padding: 10px 18px; border-radius: 999px; cursor: pointer; font-size: 14px; min-height: 40px; font-family: inherit; }
+      .btn.secondary { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+      .msg { font-size: 13px; font-weight: 700; }
+      .msg.ok { color: var(--accent); }
+      .msg.err { color: var(--err); }
+      footer.app-footer { margin-top: 22px; font-size: 12px; color: var(--dim); text-align: center; }
+      .chev { font-size: 11px; color: var(--dim); }
+      [hidden] { display: none !important; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <!-- ===== URL intake ===== -->
+      <section class="intake" aria-label="レビューURLから読み込む">
+        <div class="intake-head">
+          <h2>レビューURLから読み込む</h2>
+          <a class="miai-link" href="https://riichi.miai.moe/" target="_blank" rel="noopener">Miaiで解析する ↗</a>
+          <a class="miai-link" href="https://gokujan.com/" target="_blank" rel="noopener">極雀で解析する ↗</a>
+        </div>
+        <div class="intake-row">
+          <input
+            id="urlInput"
+            type="text"
+            inputmode="url"
+            autocomplete="off"
+            autocapitalize="off"
+            spellcheck="false"
+            placeholder="https://riichi.miai.moe/r/… または https://gokujan.com/review/…"
+            aria-label="Miai／極雀レビューURLまたはレビューID"
+          />
+          <button type="button" class="load-btn" id="loadBtn">読み込む</button>
+          <button type="button" class="intake-clear" id="intakeClearBtn">クリア</button>
+        </div>
+        <div class="loading-line" id="loadingLine" role="status" hidden>
+          <span class="spinner" aria-hidden="true"></span>
+          解析データを取得して抽出しています…
+        </div>
+        <div class="intake-msg" id="intakeMsg" role="status" hidden></div>
+        <div class="intake-fallback" id="intakeFallback" hidden>
+          このブラウザからMiaiへ直接つながらないようです。代わりに
+          <a id="apiLink" href="#" target="_blank" rel="noopener">Miaiの解析データ（JSON）を新しいタブで開き</a>、
+          表示された全文をコピーして、下の「JSONを貼って読み込む」に貼ると読み込めます。
+        </div>
+        <p class="intake-hint">
+          Miai（riichi.miai.moe）／極雀（gokujan.com）で解析したレビューのURLを貼ると、AIと分かれた手を自動で抽出して下の一覧に差し替えます。レビューIDだけでも読み込めます。Miaiの取得と変換はすべてこのブラウザ内で行います。極雀はこのサイトのAPI機能が代わりに取得します（APIが使えないホスティングでは、下の「極雀（Gokujan）の場合」の手順で解析データJSONを貼って読み込んでください）。
+        </p>
+      </section>
+
+      <div id="resultRoot" hidden>
+        <!-- ===== Summary ===== -->
+        <section class="summary" aria-label="レビュー概要">
+          <div class="summary-top">
+            <div>
+              <h1 id="sumTitle">の検討用リスト</h1>
+              <div class="sub" id="sumSub"></div>
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center">
+              <a class="orig-link" id="origLink" href="#" target="_blank" rel="noopener" hidden>Miaiで元のレビューを開く ↗</a>
+              <button type="button" class="btn secondary" id="summaryClearBtn">クリア</button>
+            </div>
+          </div>
+          <dl class="meta-grid" id="metaGrid"></dl>
+          <div class="count-row" id="countRow"></div>
+          <div class="progress-row" id="progressRow"></div>
+          <div class="cat-progress-row" id="catProgressRow" aria-label="判定カテゴリごとの確認済み進捗"></div>
+        </section>
+
+        <!-- ===== Controls ===== -->
+        <section class="controls" aria-label="表示設定">
+          <h2>表示設定</h2>
+          <div class="ctrl-row">
+            <div class="ctrl-group">
+              <div class="glabel">絞り込み（複数選択可）</div>
+              <div class="chips" role="group" aria-label="判定で絞り込み" id="sevChips"></div>
+            </div>
+            <div class="ctrl-group" id="kindGroup">
+              <div class="glabel">手の種類（複数選択可）</div>
+              <div class="chips" role="group" aria-label="手の種類で絞り込み" id="kindChips"></div>
+            </div>
+            <div class="ctrl-group">
+              <div class="glabel">確認済み</div>
+              <div class="chips">
+                <button type="button" class="chip" id="hideCheckedChip" aria-pressed="true">
+                  済みを隠す<span class="cnt" id="hideCheckedCnt">0</span>
+                </button>
+              </div>
+            </div>
+          </div>
+          <div class="result-line" id="resultLine"></div>
+        </section>
+
+        <!-- ===== Table ===== -->
+        <section class="table-wrap" aria-label="分かれた手の一覧">
+          <table class="moves">
+            <thead>
+              <tr>
+                <th>局</th>
+                <th>巡目</th>
+                <th colspan="2">手牌 ・ 自分の選択 ／ AI推奨</th>
+                <th>順位</th>
+                <th>判定</th>
+                <th>済</th>
+                <th aria-label="レビューへのリンク"></th>
+              </tr>
+            </thead>
+            <tbody id="movesBody"></tbody>
+          </table>
+          <div class="empty" id="emptyMsg" hidden>この条件に当たる手はありません。絞り込みを緩めてみてください。</div>
+        </section>
+
+        <!-- ===== Legend ===== -->
+        <section class="panel" aria-label="牌の表記">
+          <h2>牌の表記</h2>
+          <p>牌の画像はCC0（パブリックドメイン）の牌素材セット「<a href="https://github.com/fluffystuff/riichi-mahjong-tiles" target="_blank" rel="noopener">riichi-mahjong-tiles</a>」（FluffyStuff作）を使い、その下にコード（例：9p）を小さく併記しています。</p>
+          <div class="legend-tiles" id="legendTiles" aria-hidden="true"></div>
+          <div class="legend">
+            <span><b>1m–9m</b> 萬子</span>
+            <span><b>1p–9p</b> 筒子</span>
+            <span><b>1s–9s</b> 索子</span>
+            <span><b>E</b> 東</span>
+            <span><b>S</b> 南</span>
+            <span><b>W</b> 西</span>
+            <span><b>N</b> 北</span>
+            <span><b>P</b> 白</span>
+            <span><b>F</b> 発</span>
+            <span><b>C</b> 中</span>
+            <span><b>5mr / 5pr / 5sr</b> 赤5</span>
+          </div>
+          <p>「立直」「ポン」「スルー」は打牌ではなく行動の選択です。各行にはその判断時点の自分の手牌（ツモ牌は離して表示、副露があれば区切り線の右にまとめて表示）と打牌のツモ切り／手出し、自分の選択とAI推奨が表示されます。行をタップ／クリックすると詳細が開き、推奨候補の全リスト（自分の選択には「自分」、AI最善手には「AI推奨」のバッジ付き）が表示されます。各行の「✓」で確認済みにでき、済みにした手は薄く表示されます（確認済みはこのブラウザにレビューごとに保存され、同じレビューを読み直すと復元されます。概要の「確認済みをリセット」でまとめて解除できます）。URL読み込み時は「URLコピー」でその局面のレビューURLをコピーできます。</p>
+        </section>
+      </div>
+
+      <section class="panel empty-state" id="emptyState" aria-label="未読み込み">
+        <h2>まだレビューを読み込んでいません</h2>
+        <p>
+          上の欄にMiai／極雀のレビューURL（またはレビューID）を貼って「読み込む」を押すと、AIと分かれた手の検討用リストが表示されます。
+        </p>
+      </section>
+
+      <!-- ===== Paste fallback ===== -->
+      <section class="panel" aria-label="JSONを貼って読み込む">
+        <h2>JSONを貼って読み込む（予備）</h2>
+        <p>
+          URL読み込みが使えないときは、JSON をここに貼って読み込めます。MiaiのAPIが返す生JSON（レビューIDを使って
+          <code>https://riichi.miai.moe/api/reviews/&lt;レビューID&gt;</code>
+          をブラウザで開いたときに表示されるもの）をそのまま貼ると、URL読み込みと同じ手順で変換して読み込み、局面へのリンクも表示されます。
+        </p>
+        <p>
+          <b>極雀（Gokujan）の場合</b>：極雀はブラウザから直接読めないため、URL読み込みはこのサイトのAPI機能が有効なホスティングでのみ使えます。使えない場合は、次の手順で解析データJSONを貼ってください（変換はすべてこのブラウザ内で行います）。
+        </p>
+        <ol style="font-size:13.5px;color:var(--dim);margin:6px 0 6px 18px;padding:0">
+          <li>極雀のレビューページを開き、URLのレビューIDを確認します（例：<code>gokujan.com/review/xxxx</code>）。</li>
+          <li>ブラウザの新しいタブで <code>https://gokujan.com/api/v2/tasks/&lt;レビューID&gt;/result</code> を開きます。</li>
+          <li>表示されたJSONの中の <code>jsonUrl</code> を開きます（<code>data</code> の中のURLです）。</li>
+          <li>表示された解析データJSONの全文をコピーして、下の欄に貼って「読み込む」を押します。</li>
+        </ol>
+        <p>
+          注意：<code>jsonUrl</code> にはトークンが含まれるため、そのURL自体は貼らないでください。開いて表示されたデータJSONの中身だけを貼ります。
+          レビューURL（任意）を下に入れておくと、各行の「↗」リンクと「元のレビューを開く」が使えます。
+        </p>
+        <label for="gokujanUrlInput" style="font-size: 12px; font-weight: 900; color: var(--dim)">極雀のレビューURL（任意）</label>
+        <input id="gokujanUrlInput" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false"
+          placeholder="https://gokujan.com/review/…" aria-label="極雀のレビューURL（任意）"
+          style="width:100%;border:1px solid var(--border);border-radius:10px;background:var(--bg);color:var(--text);padding:10px;font-family:IBM Plex Mono,ui-monospace,monospace;font-size:12px;margin-bottom:10px" />
+        <p>
+          検討リスト形式の JSON も貼れます。形式：トップレベルに
+          <code>player / source / model / match_rate / counts / review_url / moves[]</code>
+          、各手に
+          <code>n, kyoku, kyoku_index, entry, turn, remaining, shanten, rank, tsumo, player, coach_top, severity, top3[], pi_table[]</code>
+          を持つ形です。各手の <code>tehai[]</code>（手牌）と <code>fuuros[]</code>（副露）、<code>player.tsumogiri</code>（打牌時）、<code>miai_step</code> は任意で、あれば一覧行に手牌とツモ切り／手出しが表示されます。検討リスト形式で貼り付けた場合はレビューへのリンク類は表示されません（リンクはURL読み込み時と生JSON貼り付け時のみ）。
+        </p>
+        <label for="pasteBox" style="font-size: 12px; font-weight: 900; color: var(--dim)">JSONを貼り付け</label>
+        <textarea id="pasteBox" class="paste-box" placeholder='{"player":"…","moves":[ … ]}' spellcheck="false"></textarea>
+        <div class="reload-actions">
+          <button type="button" class="btn" id="pasteLoadBtn">読み込む</button>
+          <button type="button" class="btn secondary" id="pasteClearBtn">クリア</button>
+          <span class="msg" id="pasteMsg" role="status" hidden></span>
+        </div>
+      </section>
+
+      <footer class="app-footer">
+        データ出典：Miai（riichi.miai.moe）／極雀（gokujan.com）のAIレビュー解析データ ・ 推奨度はAIの推奨度（%）
+      </footer>
+    </div>
+    <script>
+      "use strict";
+      var MIAI_BASE = "https://riichi.miai.moe";
+      var GOKUJAN_BASE = "https://gokujan.com";
+
+      /* ================= utilities ================= */
+      function esc(s) {
+        return String(s == null ? "" : s)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+      function fmtPi(v) {
+        var n = typeof v === "number" && isFinite(v) ? v : 0;
+        return (Math.round(n * 10) / 10).toFixed(1) + "%";
+      }
+      function round5(v) {
+        return Math.round(v * 1e5) / 1e5;
+      }
+      function hashString(s) {
+        var h = 5381;
+        for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
+        return (h >>> 0).toString(36);
+      }
+      function isActionLabel(s) {
+        return /[^\x00-\x7F]/.test(s);
+      }
+
+      /* ================= tiles ================= */
+      var TILE_DIR = "assets/tiles/";
+      var SUIT_FILE = { m: "Man", p: "Pin", s: "Sou" };
+      var HONOR_FILE = { E: "Ton", S: "Nan", W: "Shaa", N: "Pei", P: "Haku", F: "Hatsu", C: "Chun" };
+      var HONOR_JP = { E: "東", S: "南", W: "西", N: "北", P: "白", F: "発", C: "中" };
+
+      function tileFileFor(code) {
+        if (code === "?") return "Blank.svg";
+        var suited = /^([0-9])([mps])(r?)$/.exec(code);
+        if (suited) {
+          var base = SUIT_FILE[suited[2]];
+          if (suited[1] === "0" || suited[3] === "r") return base + "5-Dora.svg";
+          return base + suited[1] + ".svg";
+        }
+        if (HONOR_FILE[code]) return HONOR_FILE[code] + ".svg";
+        return null;
+      }
+      function isTileCode(s) {
+        return typeof s === "string" && (/^[0-9][mps]r?$/.test(s) || /^[ESWNPFC]$/.test(s) || s === "?");
+      }
+      function tileHTML(code, opts) {
+        opts = opts || {};
+        var cls = "tile" + (opts.small ? " small" : "") + (opts.mini ? " mini" : "") +
+          (opts.choice ? " choice" : "") + (opts.marked ? " marked" : "") +
+          (opts.extraClass ? " " + opts.extraClass : "");
+        if (code == null || code === "?") {
+          return '<span class="' + cls + '" role="img" aria-label="不明な牌" title="不明な牌">' +
+            '<span class="tile-face"><img class="tile-plate" src="' + TILE_DIR + 'Front.svg" alt="" draggable="false">' +
+            '<img class="tile-img" src="' + TILE_DIR + 'Blank.svg" alt="" draggable="false"></span>' +
+            '<span class="tile-code">?</span></span>';
+        }
+        var file = tileFileFor(code);
+        if (file) {
+          var label = /^[ESWNPFC]$/.test(code) ? "字牌 " + (HONOR_JP[code] || code) : "牌 " + code;
+          if (opts.marked) label += "（ツモ牌）";
+          return '<span class="' + cls + '" role="img" aria-label="' + esc(label) + '">' +
+            '<span class="tile-face"><img class="tile-plate" src="' + TILE_DIR + 'Front.svg" alt="" draggable="false">' +
+            '<img class="tile-img" src="' + TILE_DIR + file + '" alt="" draggable="false"></span>' +
+            '<span class="tile-code">' + esc(code) + "</span></span>";
+        }
+        if (isActionLabel(code)) return '<span class="action-badge">' + esc(code) + "</span>";
+        return '<span class="' + cls + '">' + esc(code) + "</span>";
+      }
+      function labelChipHTML(label, opts) {
+        opts = opts || {};
+        if (label == null) return tileHTML(null, opts);
+        if (isTileCode(label)) return tileHTML(label, opts);
+        if (isActionLabel(label)) {
+          return '<span class="action-badge' + (opts.small || opts.choice ? " subtle" : "") + '">' + esc(label) + "</span>";
+        }
+        return tileHTML(label, opts);
+      }
+      function choiceChipHTML(choice, size) {
+        if (!choice) return "—";
+        if (choice.action) return '<span class="action-badge">' + esc(choice.action) + "</span>";
+        if (choice.tile) return tileHTML(choice.tile, { choice: size === "choice", small: size === "small" });
+        return "—";
+      }
+
+      /* ================= hand strip ================= */
+      var FUURO_LABEL = { pon: "ポン", chi: "チー", daiminkan: "カン", ankan: "暗槓", kakan: "加槓" };
+      function fuuroTiles(f) {
+        var consumed = Array.isArray(f.consumed) ? f.consumed : [];
+        if (f.type === "ankan" && consumed.length >= 4) return consumed.slice();
+        return consumed.concat([f.pai]);
+      }
+      function handParts(m) {
+        var tehai = Array.isArray(m.tehai) ? m.tehai.filter(function (t) { return typeof t === "string"; }) : [];
+        var fuuros = Array.isArray(m.fuuros) ? m.fuuros : [];
+        if (tehai.length === 0 && fuuros.length === 0) return null;
+        var isDiscard = !!(m.player && m.player.tile);
+        var last = tehai.length > 0 ? tehai[tehai.length - 1] : undefined;
+        var splitTsumo = isDiscard && m.tsumo != null && last === m.tsumo && tehai.length > 1;
+        var mainTiles = splitTsumo ? tehai.slice(0, -1) : tehai;
+        return { tehai: tehai, fuuros: fuuros, mainTiles: mainTiles, splitTsumo: splitTsumo, last: last };
+      }
+      function handStripHTML(m) {
+        var parts = handParts(m);
+        if (!parts) return "";
+        var fuuroDesc = parts.fuuros.map(function (f) {
+          return (FUURO_LABEL[f.type] || f.type) + " " + fuuroTiles(f).join(" ");
+        }).join("、");
+        var label = "自分の手牌 " + parts.tehai.join(" ") +
+          (parts.splitTsumo ? "（ツモ " + (parts.last || "") + "）" : "") +
+          (parts.fuuros.length > 0 ? "（副露：" + fuuroDesc + "）" : "");
+        var html = '<div class="hand-strip" role="img" aria-label="' + esc(label) + '">';
+        parts.mainTiles.forEach(function (t) { html += tileHTML(t, { mini: true }); });
+        if (parts.splitTsumo) html += tileHTML(parts.last, { mini: true, marked: true, extraClass: "tsumo-tile" });
+        if (parts.fuuros.length > 0) html += '<span class="hand-divider" aria-hidden="true"></span>';
+        parts.fuuros.forEach(function (f) {
+          fuuroTiles(f).forEach(function (t, j) {
+            html += tileHTML(t, { mini: true, extraClass: j === 0 ? "meld-first" : "" });
+          });
+        });
+        return html + "</div>";
+      }
+      function tsumogiriBadgeHTML(m) {
+        if (!m.player || !m.player.tile) return "";
+        var kind = null;
+        if (typeof m.player.tsumogiri === "boolean") kind = m.player.tsumogiri ? "giri" : "dashi";
+        else if (m.player.note && m.player.note.indexOf("ツモ切り") >= 0) kind = "giri";
+        if (!kind) return "";
+        return '<span class="draw-badge ' + (kind === "giri" ? "is-giri" : "is-dashi") + '">' +
+          (kind === "giri" ? "ツモ切り" : "手出し") + "</span>";
+      }
+
+      /* ================= Miai conversion (port of extract_miai.py) ================= */
+      var SUIT_ORDER = { m: 0, p: 1, s: 2, z: 3 };
+      var HONOR_IDX = { E: 1, S: 2, W: 3, N: 4, P: 5, F: 6, C: 7 };
+      function tileKey(pai) {
+        if (HONOR_IDX[pai]) return [3, HONOR_IDX[pai]];
+        if (pai.charAt(pai.length - 1) === "r") return [SUIT_ORDER[pai.charAt(1)], 5];
+        return [SUIT_ORDER[pai.charAt(1)], parseInt(pai.charAt(0), 10)];
+      }
+      function sortTiles(tiles) {
+        return tiles.slice().sort(function (a, b) {
+          var ka = tileKey(a), kb = tileKey(b);
+          return ka[0] - kb[0] || ka[1] - kb[1];
+        });
+      }
+      function actionLabel(a) {
+        var t = a && a.type, pai = a && a.pai;
+        if (t === "dahai") return pai;
+        if (t === "reach") return "立直";
+        if (t === "pon") return "ポン（" + pai + "）";
+        if (t === "chi") return "チー（" + pai + "）";
+        if (t === "daiminkan" || t === "kakan" || t === "ankan") return pai ? "カン（" + pai + "）" : "カン";
+        if (t === "none") return "スルー";
+        if (t === "hora") return "和了";
+        if (t === "ryukyoku") return "流局";
+        if (t === "nukidora") return pai ? "北抜き（" + pai + "）" : "北抜き";
+        return t || "?";
+      }
+      function parseReviewId(s) {
+        var m = /\/r\/([0-9a-fA-F]+)/.exec(s);
+        if (m) return m[1];
+        m = /([0-9a-fA-F]{8,})/.exec(s);
+        if (m) return m[1];
+        return String(s || "").trim();
+      }
+      function tileIndex34(pai) {
+        if (HONOR_IDX[pai]) return 27 + HONOR_IDX[pai] - 1;
+        var num = pai.charAt(pai.length - 1) === "r" ? 5 : parseInt(pai.charAt(0), 10);
+        return SUIT_ORDER[pai.charAt(1)] * 9 + num - 1;
+      }
+      function shanten(tehai, fuuros) {
+        var nOpen = fuuros.length;
+        var cnt = new Array(34).fill(0);
+        tehai.forEach(function (t) { cnt[tileIndex34(t)] += 1; });
+        function stdShanten(counts, nMelds) {
+          var best = 8;
+          function dfs(c, melds, pairs, tatsu) {
+            var i = 0;
+            while (i < 34 && c[i] === 0) i++;
+            if (i >= 34) {
+              var sh = 8 - melds * 2 - tatsu - pairs;
+              if (melds + tatsu > 4) sh += melds + tatsu - 4;
+              if (pairs === 0) sh += 1;
+              if (sh < best) best = sh;
+              return;
+            }
+            if (c[i] >= 3) { c[i] -= 3; dfs(c, melds + 1, pairs, tatsu); c[i] += 3; }
+            if (i < 27 && i % 9 <= 6 && c[i + 1] && c[i + 2]) {
+              c[i]--; c[i + 1]--; c[i + 2]--; dfs(c, melds + 1, pairs, tatsu); c[i]++; c[i + 1]++; c[i + 2]++;
+            }
+            if (pairs === 0 && c[i] >= 2) { c[i] -= 2; dfs(c, melds, 1, tatsu); c[i] += 2; }
+            if (i < 27 && i % 9 <= 7 && c[i + 1]) {
+              c[i]--; c[i + 1]--; dfs(c, melds, pairs, tatsu + 1); c[i]++; c[i + 1]++;
+            }
+            if (i < 27 && i % 9 <= 6 && c[i + 2]) {
+              c[i]--; c[i + 2]--; dfs(c, melds, pairs, tatsu + 1); c[i]++; c[i + 2]++;
+            }
+            if (c[i] >= 2) { c[i] -= 2; dfs(c, melds, pairs, tatsu + 1); c[i] += 2; }
+            c[i]--; dfs(c, melds, pairs, tatsu + 1); c[i]++;
+          }
+          dfs(counts.slice(), nMelds, 0, 0);
+          return best;
+        }
+        var best = stdShanten(cnt, nOpen);
+        if (nOpen === 0) {
+          var pairs = 0, kinds = 0, i;
+          for (i = 0; i < 34; i++) { if (cnt[i] >= 2) pairs++; if (cnt[i] >= 1) kinds++; }
+          best = Math.min(best, 6 - pairs + Math.max(0, 7 - kinds));
+          var terminals = [0, 8, 9, 17, 18, 26, 27, 28, 29, 30, 31, 32, 33];
+          var have = 0, hasPair = false;
+          terminals.forEach(function (ti) { if (cnt[ti] >= 1) have++; if (cnt[ti] >= 2) hasPair = true; });
+          best = Math.min(best, 13 - have - (hasPair ? 1 : 0));
+        }
+        return best;
+      }
+
+      function convertReview(rid, data) {
+        if (!data || data.status !== "done") {
+          throw new Error("レビュー未完了です（status=" + (data && data.status) + "）。Miai側で解析が終わってから読み込んでください。");
+        }
+        var review = data.review;
+        if (!review || !Array.isArray(review.events) || !Array.isArray(review.decisions)) {
+          throw new Error("レビューデータの形式が想定と違います。");
+        }
+        var seat = review.seat;
+        var events = review.events;
+        var names = review.names || [];
+        var playerName = seat < names.length ? names[seat] : null;
+
+        var nPlayers = 4;
+        var hands = [[], [], [], []];
+        var fuuros = [[], [], [], []];
+        var kyokuLabel = null, kyokuIndex = -1, dahaiCount = 0, tsumoCount = 0;
+        var decByAt = {};
+        review.decisions.forEach(function (dc, di) {
+          if (!decByAt[dc.at]) decByAt[dc.at] = [];
+          decByAt[dc.at].push(di);
+        });
+        var snapshots = {}, stepAt = {}, pushes = 0, prevType = null;
+
+        function snapshot(atIdx) {
+          var ev = events[atIdx];
+          var hand = hands[seat].slice();
+          var tsumo = null, tehai;
+          if (ev.type === "tsumo" && ev.actor === seat) {
+            tsumo = ev.pai;
+            var rest = hand.slice();
+            var ri = rest.indexOf(tsumo);
+            if (ri >= 0) rest.splice(ri, 1);
+            tehai = sortTiles(rest).concat([tsumo]);
+          } else {
+            tehai = sortTiles(hand);
+          }
+          return {
+            kyoku: kyokuLabel, kyoku_index: kyokuIndex,
+            turn: dahaiCount + 1, remaining: 70 - tsumoCount,
+            tehai: tehai,
+            fuuros: fuuros[seat].map(function (f) {
+              return { type: f.type, target: f.target, pai: f.pai, consumed: f.consumed.slice() };
+            }),
+            tsumo: tsumo
+          };
+        }
+        function removeTile(arr, pai) {
+          var i = arr.indexOf(pai);
+          if (i >= 0) arr.splice(i, 1);
+        }
+        function baseTile(x) {
+          return { "0m": "5m", "0p": "5p", "0s": "5s", "5mr": "5m", "5pr": "5p", "5sr": "5s" }[x] || x;
+        }
+
+        events.forEach(function (ev, i) {
+          var t = ev.type;
+          if (t === "tsumo" || t === "reach" || t === "dahai" || t === "chi" || t === "pon" ||
+              t === "daiminkan" || t === "ankan" || t === "kakan") {
+            pushes += 1;
+          } else if (t === "hora") {
+            if (prevType !== "hora") pushes += 1;
+            pushes += 1;
+          } else if (t === "ryukyoku") {
+            pushes += 1;
+            if (ev.reason === "nagashi") pushes += 1;
+          } else if (t === "end_game") {
+            pushes += 2;
+          }
+          stepAt[i] = pushes - 1;
+          prevType = t;
+
+          if (t === "start_game") {
+            nPlayers = ev.num_players || 4;
+            hands = []; fuuros = [];
+            for (var p = 0; p < nPlayers; p++) { hands.push([]); fuuros.push([]); }
+          } else if (t === "start_kyoku") {
+            kyokuIndex += 1;
+            var bakaze = { E: "東", S: "南", W: "西", N: "北" }[ev.bakaze];
+            kyokuLabel = bakaze + ev.kyoku + "局" + (ev.honba ? ev.honba + "本場" : "");
+            hands = ev.tehais.map(function (h) { return h.slice(); });
+            fuuros = hands.map(function () { return []; });
+            dahaiCount = 0; tsumoCount = 0;
+          } else if (t === "tsumo") {
+            hands[ev.actor].push(ev.pai);
+            tsumoCount += 1;
+          } else if (t === "dahai") {
+            removeTile(hands[ev.actor], ev.pai);
+            if (ev.actor === seat) dahaiCount += 1;
+          } else if (t === "pon" || t === "chi" || t === "daiminkan" || t === "ankan") {
+            var a = ev.actor;
+            (ev.consumed || []).forEach(function (c) { removeTile(hands[a], c); });
+            fuuros[a].push({ type: t, target: ev.target != null ? ev.target : null, pai: ev.pai, consumed: (ev.consumed || []).slice() });
+          } else if (t === "kakan") {
+            // 加槓: 手牌の pai を除き、既存ポンを加槓（1副露・4枚）に更新する
+            var ka = ev.actor;
+            removeTile(hands[ka], ev.pai);
+            var meld = (ev.consumed || []).map(baseTile).sort();
+            var upgraded = false;
+            for (var fi = 0; fi < fuuros[ka].length; fi++) {
+              var f = fuuros[ka][fi];
+              if (f.type === "pon") {
+                var ponTiles = f.consumed.concat([f.pai]).map(baseTile).sort();
+                if (ponTiles.join(",") === meld.join(",")) {
+                  f.type = "kakan";
+                  f.consumed = f.consumed.concat([f.pai]);
+                  f.pai = ev.pai;
+                  upgraded = true;
+                  break;
+                }
+              }
+            }
+            if (!upgraded) {
+              fuuros[ka].push({ type: t, target: ev.target != null ? ev.target : null, pai: ev.pai, consumed: (ev.consumed || []).slice() });
+            }
+          } else if (t === "nukidora") {
+            removeTile(hands[ev.actor], ev.pai);
+          }
+          if (decByAt[i]) {
+            decByAt[i].forEach(function (di) { snapshots[di] = snapshot(i); });
+          }
+        });
+
+        var moves = [], n = 0;
+        review.decisions.forEach(function (dc, di) {
+          if (dc.matched !== false) return; // 一致・採点対象外（matched=null）は除外
+          var snap = snapshots[di];
+          if (!snap) return;
+          var options = dc.options;
+          var played = options[dc.played];
+          var top = options[0];
+          var topPi = round5(top.p * 100), myPi = round5(played.p * 100);
+          var pa = played.event, player = {};
+          if (pa.type === "dahai") {
+            player.tile = pa.pai;
+            player.tsumogiri = !!pa.tsumogiri;
+            if (pa.tsumogiri) player.note = "ツモ切り";
+          } else if (pa.type === "reach") {
+            var rt1 = null;
+            for (var j2 = dc.at + 1; j2 < Math.min(dc.at + 6, events.length); j2++) {
+              if (events[j2] && events[j2].type === "dahai" && events[j2].actor === seat) {
+                rt1 = events[j2].pai;
+                break;
+              }
+            }
+            player.action = rt1 ? "立直（宣言牌 " + rt1 + "）" : "立直";
+          } else {
+            player.action = actionLabel(pa);
+          }
+          player.pi = myPi;
+          var shantenLabel = null;
+          try {
+            var sh = shanten(snap.tehai, snap.fuuros);
+            shantenLabel = sh === 0 ? "聴牌" : sh > 0 ? sh + "向聴" : null;
+          } catch (e) { shantenLabel = null; }
+          n += 1;
+          moves.push({
+            n: n,
+            kyoku: snap.kyoku, kyoku_index: snap.kyoku_index,
+            entry: di, miai_at: dc.at,
+            miai_step: typeof stepAt[dc.at] === "number" ? stepAt[dc.at] : null,
+            turn: snap.turn, remaining: snap.remaining, shanten: shantenLabel,
+            rank: (dc.played + 1) + "/" + options.length,
+            tsumo: snap.tsumo, tehai: snap.tehai, fuuros: snap.fuuros,
+            player: player,
+            coach_top: { action: actionLabel(top.event), pi: topPi },
+            severity: dc.bad ? "悪手" : "微差",
+            pi_table: options.map(function (o) { return [actionLabel(o.event), round5(o.p * 100)]; })
+          });
+        });
+
+        var summary = review.summary || {};
+        var totalDec = summary.decisions, matched = summary.matched;
+        var matchRate = null;
+        if (totalDec && matched != null) {
+          matchRate = matched + "/" + totalDec + " = " + (Math.round((matched / totalDec) * 1000) / 10) + "%";
+        }
+        var aku = moves.filter(function (m) { return m.severity === "悪手"; }).length;
+        return {
+          review_id: rid,
+          review_url: MIAI_BASE + "/r/" + rid,
+          source: "Miai " + (nPlayers === 4 ? "四人打ち" : "三人打ち"),
+          player: playerName || "",
+          model: review.mode ? "Miai（" + review.mode + "）" : "Miai",
+          match_rate: matchRate || "",
+          total_decisions: typeof totalDec === "number" ? totalDec : null,
+          counts: { "悪手": aku, "微差": moves.length - aku },
+          moves: moves,
+          kind: "miai",
+          judge_label: "Miai判定"
+        };
+      }
+
+
+      /* ================= Gokujan conversion (port of extract.py) ================= */
+      var KYOKU_BASE = ["東1局", "東2局", "東3局", "東4局",
+        "南1局", "南2局", "南3局", "南4局",
+        "西1局", "西2局", "西3局", "西4局"];
+      var BUCKET_JA = {
+        best: "一致",
+        good: "微差",
+        inaccuracy: "緩手",
+        mistake: "悪手",
+        blunder: "大悪手"
+      };
+      function actionShort(a) {
+        if (a && a.type === "dahai") return a.pai;
+        return actionLabel(a);
+      }
+      function gokDetailLabel(d) {
+        var a = (d && d.action) || {};
+        if (a.type === "reach") {
+          return d.discard_tile ? "立直（宣言牌 " + d.discard_tile + "）" : "立直";
+        }
+        return actionShort(a);
+      }
+      function parseGokujanId(s) {
+        var m = /\/review\/([0-9a-fA-F]+)/.exec(s || "");
+        if (m) return m[1];
+        m = /([0-9a-fA-F]{16,})/.exec(s || "");
+        if (m) return m[1];
+        return String(s || "").trim();
+      }
+      function convertGokujan(raw, reviewUrl) {
+        if (!raw || !raw.review || !Array.isArray(raw.review.kyokus)) {
+          throw new Error("極雀の解析データJSONの形式が想定と違います。jsonUrl を開いて表示されたJSON全文を貼ってください。");
+        }
+        var review = raw.review;
+        var playerId = raw.player_id;
+        // プレイヤーが実際に立直した際の宣言牌を mjai_log から順に拾う
+        var actualReachTiles = [];
+        (raw.mjai_log || []).forEach(function (ev, i, log) {
+          if (ev && ev.type === "reach" && ev.actor === playerId) {
+            for (var j = i + 1; j < Math.min(i + 5, log.length); j++) {
+              if (log[j] && log[j].type === "dahai" && log[j].actor === playerId) {
+                actualReachTiles.push(log[j].pai);
+                break;
+              }
+            }
+          }
+        });
+        var reachTilesByEntry = {}, reachPtr = 0;
+        review.kyokus.forEach(function (k, kIdx) {
+          (k.entries || []).forEach(function (e, eIdx) {
+            if (e.actual && e.actual.type === "reach") {
+              reachTilesByEntry[kIdx + ":" + eIdx] =
+                reachPtr < actualReachTiles.length ? actualReachTiles[reachPtr] : null;
+              reachPtr += 1;
+            }
+          });
+        });
+        var playerName = null;
+        try { playerName = raw.split_logs[0].name[playerId]; } catch (e) { playerName = null; }
+        var moves = [], n = 0;
+        review.kyokus.forEach(function (k, kIdx) {
+          var base = KYOKU_BASE[k.kyoku] || ("局" + k.kyoku);
+          var label = base + (k.honba ? k.honba + "本場" : "");
+          (k.entries || []).forEach(function (e, eIdx) {
+            if (e.is_equal) return;
+            n += 1;
+            var details = e.details || [];
+            var ai = typeof e.actual_index === "number" ? e.actual_index : 0;
+            var top = details[0] || { action: {}, prob: 0 };
+            var mine = details[ai] || top;
+            var topPi = round5((top.prob || 0) * 100), myPi = round5((mine.prob || 0) * 100);
+            var sh = e.shanten;
+            var shantenLabel = sh === 0 ? "聴牌" : (typeof sh === "number" ? sh + "向聴" : null);
+            var player = {};
+            if (e.actual && e.actual.type === "dahai") {
+              player.tile = e.actual.pai;
+              player.tsumogiri = !!e.actual.tsumogiri;
+            } else if (e.actual && e.actual.type === "reach") {
+              var rt0 = reachTilesByEntry[kIdx + ":" + eIdx];
+              player.action = rt0 ? "立直（宣言牌 " + rt0 + "）" : "立直";
+            } else {
+              player.action = actionLabel(e.actual || {});
+            }
+            player.pi = myPi;
+            if (e.actual && e.actual.tsumogiri) player.note = "ツモ切り";
+            var reachBreakdown = [];
+            details.forEach(function (d) {
+              if (d.action && d.action.type === "reach" && Array.isArray(d.reach_discards) && d.reach_discards.length) {
+                reachBreakdown.push({
+                  pi: round5((d.prob || 0) * 100),
+                  discards: d.reach_discards.map(function (x) {
+                    return { tile: x.tile, pi: round5((x.prob || 0) * 100) };
+                  })
+                });
+              }
+            });
+            var sev = BUCKET_JA[e.grade_bucket] || e.grade_bucket || "微差";
+            if (sev === "一致") sev = "微差";
+            moves.push({
+              n: n,
+              kyoku: label,
+              kyoku_index: kIdx,
+              entry: eIdx,
+              turn: typeof e.junme === "number" ? e.junme : 0,
+              remaining: typeof e.tiles_left === "number" ? e.tiles_left : 0,
+              shanten: shantenLabel,
+              rank: (ai + 1) + "/" + details.length,
+              tsumo: typeof e.tile === "string" ? e.tile : null,
+              tehai: (e.state || {}).tehai,
+              fuuros: (e.state || {}).fuuros,
+              player: player,
+              coach_top: { action: gokDetailLabel(top), pi: topPi },
+              diff: Math.round((topPi - myPi) * 10) / 10,
+              severity: sev,
+              top3: details.slice(0, 3).map(function (d) {
+                return { tile: gokDetailLabel(d), pi: round5((d.prob || 0) * 100) };
+              }),
+              pi_table: details.map(function (d) {
+                return [gokDetailLabel(d), round5((d.prob || 0) * 100)];
+              }),
+              reach_breakdown: reachBreakdown.length ? reachBreakdown : undefined
+            });
+          });
+        });
+        if (moves.length === 0) {
+          throw new Error("AIと分かれた手が見つかりませんでした（このレビューは全手一致の可能性があります）。");
+        }
+        var matchRate = "";
+        if (typeof review.total_matches === "number" && typeof review.total_reviewed === "number") {
+          matchRate = review.total_matches + "/" + review.total_reviewed + " = " +
+            (Math.round((review.total_matches / Math.max(review.total_reviewed, 1)) * 1000) / 10) + "%";
+        }
+        var counts = { "大悪手": 0, "悪手": 0, "緩手": 0, "微差": 0 };
+        moves.forEach(function (m) {
+          if (counts[m.severity] != null) counts[m.severity] += 1;
+          else counts["微差"] += 1;
+        });
+        var rid = reviewUrl ? parseGokujanId(reviewUrl) : "";
+        return {
+          review_id: rid,
+          review_url: reviewUrl || (rid ? GOKUJAN_BASE + "/review/" + rid : ""),
+          source: "雀魂 " + (raw.nplayer === 3 ? "三人打ち" : "四人打ち"),
+          player: playerName || "",
+          model: "極雀",
+          match_rate: matchRate,
+          total_decisions: typeof review.total_reviewed === "number" ? review.total_reviewed : null,
+          counts: counts,
+          moves: moves,
+          kind: "gokujan",
+          judge_label: "極雀判定"
+        };
+      }
+
+      /* ================= pasted dataset normalization ================= */
+      function normalizeDataset(parsed) {
+        if (typeof parsed !== "object" || parsed === null) return null;
+        if (!Array.isArray(parsed.moves) || parsed.moves.length === 0) return null;
+        var ok = parsed.moves.every(function (m) {
+          return m && !!m.player && !!m.coach_top && typeof m.player.pi === "number" && typeof m.coach_top.pi === "number";
+        });
+        if (!ok) return null;
+        var cleanMoves = parsed.moves.map(function (m, i) {
+          var out = {};
+          out.n = typeof m.n === "number" ? m.n : i + 1;
+          out.kyoku = typeof m.kyoku === "string" ? m.kyoku : "";
+          out.kyoku_index = typeof m.kyoku_index === "number" ? m.kyoku_index : 0;
+          out.entry = typeof m.entry === "number" ? m.entry : null;
+          out.miai_at = typeof m.miai_at === "number" ? m.miai_at : null;
+          out.miai_step = typeof m.miai_step === "number" && isFinite(m.miai_step) ? m.miai_step : null;
+          out.turn = typeof m.turn === "number" ? m.turn : 0;
+          out.remaining = typeof m.remaining === "number" ? m.remaining : 0;
+          out.shanten = typeof m.shanten === "string" ? m.shanten : "";
+          out.rank = typeof m.rank === "string" ? m.rank : "";
+          out.tsumo = typeof m.tsumo === "string" ? m.tsumo : null;
+          out.player = m.player;
+          if (typeof m.player.tsumogiri !== "boolean") {
+            out.player = Object.assign({}, m.player);
+            delete out.player.tsumogiri;
+          }
+          out.coach_top = m.coach_top;
+          var sevMap = { "大悪手": "大悪手", "悪手": "悪手", "緩手": "緩手", "微差": "微差", "その他": "微差" };
+          out.severity = sevMap[m.severity] || "微差";
+          if (Array.isArray(m.tehai) && m.tehai.every(function (t) { return typeof t === "string"; })) out.tehai = m.tehai;
+          if (Array.isArray(m.fuuros) && m.fuuros.every(function (f) {
+            return f && typeof f.type === "string" && typeof f.pai === "string" &&
+              Array.isArray(f.consumed) && f.consumed.every(function (t) { return typeof t === "string"; });
+          })) out.fuuros = m.fuuros;
+          if (Array.isArray(m.pi_table) && m.pi_table.length > 0) {
+            out.pi_table = m.pi_table;
+          } else if (Array.isArray(m.top3)) {
+            out.pi_table = m.top3.map(function (t) { return [t.tile != null ? t.tile : t.action != null ? t.action : null, t.pi]; });
+            out.pi_table_from_top3 = true;
+          } else {
+            out.pi_table = [];
+          }
+          if (typeof m.note === "string") out.note = m.note;
+          if (Array.isArray(m.reach_breakdown)) {
+            var rb = [];
+            m.reach_breakdown.forEach(function (b) {
+              if (b && Array.isArray(b.discards)) {
+                var ds = [];
+                b.discards.forEach(function (x) {
+                  if (x && typeof x.tile === "string" && typeof x.pi === "number") {
+                    ds.push({ tile: x.tile, pi: x.pi });
+                  }
+                });
+                if (ds.length) rb.push({ pi: typeof b.pi === "number" ? b.pi : 0, discards: ds });
+              }
+            });
+            if (rb.length) out.reach_breakdown = rb;
+          }
+          return out;
+        });
+        var countsAll = { "大悪手": 0, "悪手": 0, "緩手": 0, "微差": 0 };
+        cleanMoves.forEach(function (m) { countsAll[m.severity] += 1; });
+        var totalDec = null;
+        if (typeof parsed.match_rate === "string") {
+          var mm = /(\d+)\s*\/\s*(\d+)/.exec(parsed.match_rate);
+          if (mm) totalDec = parseInt(mm[2], 10);
+        }
+        return {
+          review_id: typeof parsed.review_id === "string" ? parsed.review_id : "",
+          review_url: typeof parsed.review_url === "string" ? parsed.review_url : "",
+          source: typeof parsed.source === "string" ? parsed.source : "",
+          player: typeof parsed.player === "string" ? parsed.player : "",
+          model: typeof parsed.model === "string" ? parsed.model : "",
+          match_rate: typeof parsed.match_rate === "string" ? parsed.match_rate : "",
+          total_decisions: totalDec,
+          counts: countsAll,
+          moves: cleanMoves,
+          kind: (function () {
+            if (typeof parsed.kind === "string" && parsed.kind === "gokujan") return "gokujan";
+            if (/極雀|Gokujan|gokujan/.test(typeof parsed.source === "string" ? parsed.source : "")) return "gokujan";
+            if (/gokujan\.com/.test(typeof parsed.review_url === "string" ? parsed.review_url : "")) return "gokujan";
+            if (countsAll["大悪手"] > 0 || countsAll["緩手"] > 0) return "gokujan"; // Miaiには無い判定
+            return "miai";
+          })(),
+          judge_label: (function () {
+            if (typeof parsed.kind === "string" && parsed.kind === "gokujan") return "極雀判定";
+            if (/極雀|Gokujan|gokujan/.test(typeof parsed.source === "string" ? parsed.source : "")) return "極雀判定";
+            if (/gokujan\.com/.test(typeof parsed.review_url === "string" ? parsed.review_url : "")) return "極雀判定";
+            if (countsAll["大悪手"] > 0 || countsAll["緩手"] > 0) return "極雀判定"; // Miaiには無い判定
+            return "Miai判定";
+          })()
+        };
+      }
+
+      /* ================= move kinds ================= */
+      var KIND_DEFS = [
+        { kind: "dahai", label: "打牌" },
+        { kind: "riichi", label: "リーチ判断" },
+        { kind: "naki", label: "鳴き判断" },
+        { kind: "kita", label: "北抜き" },
+        { kind: "hora", label: "和了判断" }
+      ];
+      function kindOf(m) {
+        var labels = [];
+        if (m.player.action) labels.push(m.player.action);
+        if (m.player.tile) labels.push(m.player.tile);
+        if (m.coach_top.action) labels.push(m.coach_top.action);
+        function any(re) { return labels.some(function (l) { return re.test(l); }); }
+        if (any(/立直/)) return "riichi";
+        if (any(/北抜き/)) return "kita";
+        if (any(/ポン|チー|カン|スルー/)) return "naki";
+        if (any(/和了/)) return "hora";
+        return "dahai";
+      }
+      function playerKeyOf(m) {
+        return m.player.tile != null ? m.player.tile : m.player.action != null ? m.player.action : null;
+      }
+      function moveKey(m) {
+        var e = m.miai_at != null ? m.miai_at : m.entry != null ? m.entry : m.n;
+        return m.kyoku_index + ":" + e;
+      }
+      function reviewKeyFor(data) {
+        if (data.review_id) return "id:" + data.review_id;
+        var sig = JSON.stringify({
+          p: data.player, s: data.source, mo: data.model,
+          mv: data.moves.map(function (m) { return [moveKey(m), m.severity]; })
+        });
+        return "h:" + hashString(sig);
+      }
+      function deepLink(data, m) {
+        var base = data.review_url || (data.review_id
+          ? (data.kind === "gokujan" ? GOKUJAN_BASE + "/review/" + data.review_id : MIAI_BASE + "/r/" + data.review_id)
+          : MIAI_BASE);
+        return typeof m.miai_step === "number" ? base + "?at=" + m.miai_step : base;
+      }
+
+      /* ================= checked state (localStorage) ================= */
+      var LS_PREFIX = "miai-kento-checked:";
+      function loadChecked(reviewKey) {
+        try {
+          var raw = localStorage.getItem(LS_PREFIX + reviewKey);
+          if (!raw) return new Set();
+          var arr = JSON.parse(raw);
+          return new Set(Array.isArray(arr) ? arr.filter(function (k) { return typeof k === "string"; }) : []);
+        } catch (e) { return new Set(); }
+      }
+      function saveChecked(reviewKey, set) {
+        try { localStorage.setItem(LS_PREFIX + reviewKey, JSON.stringify(Array.from(set))); } catch (e) { /* 保存できない環境ではその場限り */ }
+      }
+      function clearCheckedStored(reviewKey) {
+        try { localStorage.removeItem(LS_PREFIX + reviewKey); } catch (e) { /* noop */ }
+      }
+
+      /* ================= clipboard ================= */
+      function copyToClipboard(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          return navigator.clipboard.writeText(text).then(function () { return true; }, function () { return fallbackCopy(text); });
+        }
+        return Promise.resolve(fallbackCopy(text));
+      }
+      function fallbackCopy(text) {
+        try {
+          var ta = document.createElement("textarea");
+          ta.value = text;
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          var ok = document.execCommand("copy");
+          document.body.removeChild(ta);
+          return ok;
+        } catch (e) { return false; }
+      }
+
+      /* ================= app state ================= */
+      var state = {
+        data: null,
+        loadedVia: null, // "url" | "paste"
+        reviewKey: null,
+        checked: new Set(),
+        hideChecked: true,
+        activeSevs: new Set(["悪手"]),
+        activeKinds: new Set(KIND_DEFS.map(function (d) { return d.kind; })),
+        open: {},
+        confirmReset: false,
+        loading: false
+      };
+
+      var els = {};
+      ["urlInput", "loadBtn", "intakeClearBtn", "loadingLine", "intakeMsg", "intakeFallback", "apiLink", "resultRoot", "emptyState",
+       "sumTitle", "sumSub", "origLink", "summaryClearBtn", "metaGrid", "countRow", "progressRow",
+       "catProgressRow", "sevChips", "kindChips", "kindGroup", "hideCheckedChip", "hideCheckedCnt",
+       "resultLine", "movesBody", "emptyMsg", "legendTiles", "pasteBox", "pasteLoadBtn", "pasteClearBtn", "pasteMsg",
+       "gokujanUrlInput"
+      ].forEach(function (id) { els[id] = document.getElementById(id); });
+
+      function setMsg(el, kind, text) {
+        if (!text) { el.hidden = true; el.textContent = ""; return; }
+        el.hidden = false;
+        el.className = el.id === "intakeMsg" ? "intake-msg " + kind : "msg " + kind;
+        el.textContent = text;
+      }
+
+      /* ================= rendering ================= */
+      var SEV_ORDER = ["大悪手", "悪手", "緩手", "微差"];
+      function sevCount(data, sev) { return (data.counts && typeof data.counts[sev] === "number") ? data.counts[sev] : 0; }
+      function presentSevs(data) { return SEV_ORDER.filter(function (s) { return sevCount(data, s) > 0; }); }
+      function defaultSevs(data) {
+        if (data.kind === "gokujan") {
+          var s = new Set(["大悪手", "悪手"]);
+          var bad = sevCount(data, "大悪手") + sevCount(data, "悪手") + sevCount(data, "緩手");
+          if (bad <= 30 || sevCount(data, "大悪手") + sevCount(data, "悪手") === 0) s.add("緩手");
+          var out = new Set();
+          s.forEach(function (x) { if (sevCount(data, x) > 0) out.add(x); });
+          return out.size > 0 ? out : new Set(["悪手"]);
+        }
+        return new Set(["悪手"]);
+      }
+      function sevBadgeCls(sev) {
+        if (sev === "大悪手") return "badge-da";
+        if (sev === "悪手") return "badge-aku";
+        if (sev === "緩手") return "badge-kan";
+        return "badge-other";
+      }
+
+      function render() {
+        var data = state.data;
+        if (!data) {
+          els.resultRoot.hidden = true;
+          els.emptyState.hidden = false;
+          return;
+        }
+        els.resultRoot.hidden = false;
+        els.emptyState.hidden = true;
+        renderSummary(data);
+        renderControls(data);
+        renderRows(data);
+      }
+
+      function renderSummary(data) {
+        var total = data.moves.length;
+        els.sumTitle.textContent = (data.player || "プレイヤー未取得") + " の検討用リスト";
+        var sub = "AIと分かれた手を並べた検討用リスト";
+        if (data.review_id) sub += " ・ レビューID " + data.review_id;
+        els.sumSub.textContent = sub;
+        if (state.loadedVia === "url" && data.review_url) {
+          els.origLink.hidden = false;
+          els.origLink.href = data.review_url;
+          els.origLink.textContent = data.kind === "gokujan" ? "極雀で元のレビューを開く ↗" : "Miaiで元のレビューを開く ↗";
+        } else {
+          els.origLink.hidden = true;
+        }
+        // meta grid: プレイヤー / 対局 / モデル・一致率 / 悪手率
+        var cells = [
+          { dt: "プレイヤー", dd: esc(data.player || "—") },
+          { dt: "対局", dd: '<span style="font-size:14px;line-height:1.35">' + esc(data.source || "—") + "</span>" },
+          { dt: "モデル / 一致率", dd: '<span style="font-size:14px;line-height:1.35">' + esc(data.model || "—") + '<br><span class="mono">' + esc(data.match_rate || "—") + "</span></span>" }
+        ];
+        if (typeof data.total_decisions === "number" && data.total_decisions > 0) {
+          var badCount = data.kind === "gokujan"
+            ? sevCount(data, "大悪手") + sevCount(data, "悪手")
+            : sevCount(data, "悪手");
+          var rate = (badCount / data.total_decisions) * 100;
+          cells.push({
+            dt: "悪手率",
+            dd: (Math.round(rate * 10) / 10).toFixed(1) + "%" +
+              '<br><small class="mono">悪手 ' + badCount + " / 全" + data.total_decisions + "手</small>"
+          });
+        }
+        els.metaGrid.innerHTML = cells.map(function (c) {
+          return '<div class="meta-cell"><dt>' + c.dt + "</dt><dd>" + c.dd + "</dd></div>";
+        }).join("");
+        els.countRow.innerHTML =
+          '<span class="label">' + esc(data.judge_label || "判定") + 'の内訳（全' + total + '手の分かれた手）：</span>' +
+          presentSevs(data).map(function (sev) {
+            return '<span class="badge ' + sevBadgeCls(sev) + '">' + esc(sev) + " " + sevCount(data, sev) + "</span>";
+          }).join("");
+
+        // progress
+        var checkedCount = data.moves.reduce(function (acc, m) {
+          return acc + (state.checked.has(moveKey(m)) ? 1 : 0);
+        }, 0);
+        var pct = total > 0 ? (checkedCount / total) * 100 : 0;
+        var html = '<span class="progress-label">確認済み <strong class="mono">' + checkedCount + "/" + total + "</strong></span>" +
+          '<span class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="' + total + '" aria-valuenow="' + checkedCount + '" aria-label="確認済みの進捗"><i style="width:' + pct + '%"></i></span>' +
+          '<span class="progress-note">' +
+          (checkedCount === total && total > 0 ? "全手確認済みです" : "各行の「✓」ボタンで確認済みにできます（同じレビューを読み直しても残ります）") +
+          "</span>";
+        if (checkedCount > 0) {
+          if (state.confirmReset) {
+            html += '<span class="reset-confirm" role="alertdialog" aria-label="確認済みリセットの確認">' +
+              "<span>確認済み " + checkedCount + " 件をすべて解除しますか？</span>" +
+              '<button type="button" class="reset-btn danger" id="resetDoBtn">リセットする</button>' +
+              '<button type="button" class="reset-btn" id="resetCancelBtn">キャンセル</button></span>';
+          } else {
+            html += '<button type="button" class="reset-btn" id="resetBtn">確認済みをリセット</button>';
+          }
+        }
+        els.progressRow.innerHTML = html;
+        var resetBtn = document.getElementById("resetBtn");
+        if (resetBtn) resetBtn.addEventListener("click", function () { state.confirmReset = true; renderSummary(state.data); });
+        var resetDo = document.getElementById("resetDoBtn");
+        if (resetDo) resetDo.addEventListener("click", function () {
+          state.checked = new Set();
+          state.confirmReset = false;
+          if (state.reviewKey) clearCheckedStored(state.reviewKey);
+          render();
+        });
+        var resetCancel = document.getElementById("resetCancelBtn");
+        if (resetCancel) resetCancel.addEventListener("click", function () { state.confirmReset = false; renderSummary(state.data); });
+
+        // per-category progress （存在するカテゴリのみ）
+        var cats = presentSevs(data).map(function (sev) {
+          return {
+            sev: sev,
+            cls: sev === "大悪手" ? "sev-da" : sev === "悪手" ? "sev-aku" : sev === "緩手" ? "sev-kan" : "sev-other"
+          };
+        });
+        var catHtml = "";
+        cats.forEach(function (cat) {
+          var catTotal = data.moves.filter(function (m) { return m.severity === cat.sev; }).length;
+          if (catTotal === 0) return;
+          var catChecked = data.moves.reduce(function (acc, m) {
+            return acc + (m.severity === cat.sev && state.checked.has(moveKey(m)) ? 1 : 0);
+          }, 0);
+          var cpct = (catChecked / catTotal) * 100;
+          catHtml += '<span class="cat-progress">' +
+            '<span class="badge ' + sevBadgeCls(cat.sev) + '">' + cat.sev + "</span>" +
+            '<span class="cat-progress-label">確認済み <strong class="mono">' + catChecked + "/" + catTotal + "</strong></span>" +
+            '<span class="cat-track ' + cat.cls + '" role="progressbar" aria-valuemin="0" aria-valuemax="' + catTotal + '" aria-valuenow="' + catChecked + '" aria-label="' + cat.sev + 'の確認済み進捗"><i style="width:' + cpct + '%"></i></span></span>';
+        });
+        els.catProgressRow.innerHTML = catHtml;
+        els.catProgressRow.hidden = catHtml === "";
+      }
+
+      function countsByKind(data) {
+        var c = {};
+        KIND_DEFS.forEach(function (d) { c[d.kind] = 0; });
+        data.moves.forEach(function (m) { c[kindOf(m)] += 1; });
+        return c;
+      }
+
+      function renderControls(data) {
+        var total = data.moves.length;
+        var sevDefs = presentSevs(data).map(function (sev) { return { sev: sev, cnt: sevCount(data, sev) }; });
+        els.sevChips.innerHTML = "";
+        sevDefs.forEach(function (d) {
+          var b = document.createElement("button");
+          b.type = "button";
+          b.className = "chip";
+          b.setAttribute("aria-pressed", state.activeSevs.has(d.sev) ? "true" : "false");
+          b.innerHTML = esc(d.sev) + '<span class="cnt">' + d.cnt + "</span>";
+          b.addEventListener("click", function () {
+            if (state.activeSevs.has(d.sev)) state.activeSevs.delete(d.sev);
+            else state.activeSevs.add(d.sev);
+            renderControls(state.data);
+            renderRows(state.data);
+          });
+          els.sevChips.appendChild(b);
+        });
+        var byKind = countsByKind(data);
+        var presentKinds = KIND_DEFS.filter(function (d) { return byKind[d.kind] > 0; });
+        els.kindGroup.hidden = presentKinds.length === 0;
+        els.kindChips.innerHTML = "";
+        presentKinds.forEach(function (d) {
+          var b = document.createElement("button");
+          b.type = "button";
+          b.className = "chip";
+          b.setAttribute("aria-pressed", state.activeKinds.has(d.kind) ? "true" : "false");
+          b.innerHTML = esc(d.label) + '<span class="cnt">' + byKind[d.kind] + "</span>";
+          b.addEventListener("click", function () {
+            if (state.activeKinds.has(d.kind)) state.activeKinds.delete(d.kind);
+            else state.activeKinds.add(d.kind);
+            renderControls(state.data);
+            renderRows(state.data);
+          });
+          els.kindChips.appendChild(b);
+        });
+        var checkedCount = data.moves.reduce(function (acc, m) {
+          return acc + (state.checked.has(moveKey(m)) ? 1 : 0);
+        }, 0);
+        els.hideCheckedChip.setAttribute("aria-pressed", state.hideChecked ? "true" : "false");
+        els.hideCheckedCnt.textContent = checkedCount;
+        var visibleCount = visibleMoves(data).length;
+        els.resultLine.innerHTML = "現在の分類：<strong>" + esc(data.judge_label || "判定") + "</strong> ／ " +
+          presentSevs(data).map(function (sev) {
+            return esc(sev) + " <strong>" + sevCount(data, sev) + "</strong>";
+          }).join(" ・ ") + " ／ 表示中 <strong>" +
+          visibleCount + " / " + total + " 手</strong>";
+      }
+
+      function visibleMoves(data) {
+        return data.moves.filter(function (m) {
+          return state.activeSevs.has(m.severity) &&
+            state.activeKinds.has(kindOf(m)) &&
+            !(state.hideChecked && state.checked.has(moveKey(m)));
+        }).sort(function (a, b) { return a.n - b.n; });
+      }
+
+      function renderRows(data) {
+        var rows = visibleMoves(data);
+        els.emptyMsg.hidden = rows.length !== 0;
+        var html = "";
+        rows.forEach(function (m) {
+          var isChecked = state.checked.has(moveKey(m));
+          var isOpen = !!state.open[m.n];
+          var url = deepLink(data, m);
+          var hasHand = (Array.isArray(m.tehai) && m.tehai.length > 0) || (Array.isArray(m.fuuros) && m.fuuros.length > 0);
+          var coachIsTile = isTileCode(m.coach_top.action);
+          html += '<tr class="move-row' + (isChecked ? " is-checked" : "") + '" tabindex="0" aria-expanded="' + (isOpen ? "true" : "false") + '" title="タップで詳細を開く" data-n="' + m.n + '">';
+          html += '<td class="c-kyoku kyoku-cell" data-label="局">' + esc(m.kyoku) +
+            '<div class="subcell">#' + m.n + ' <span class="chev">' + (isOpen ? "▾" : "▸") + " 詳細</span></div></td>";
+          html += '<td class="c-turn" data-label="巡目"><span class="mono" style="font-weight:700">' + m.turn + '巡目</span>' +
+            '<div class="subcell">残り' + m.remaining + (m.shanten ? " ・ " + esc(m.shanten) : "") + "</div></td>";
+          html += '<td class="c-choices" data-label="手牌・選択" colspan="2">';
+          if (hasHand) html += handStripHTML(m);
+          html += '<div class="choice-pair">';
+          html += '<span class="choice-part"><span class="choice-cap">自分の選択</span>' +
+            choiceChipHTML(m.player, "choice") +
+            '<span class="pi">推奨度 <b>' + fmtPi(m.player.pi) + "</b></span>" +
+            tsumogiriBadgeHTML(m);
+          if (m.player.note && m.player.note !== "ツモ切り") {
+            html += '<span class="subcell">' + esc(m.player.note) + "</span>";
+          }
+          html += "</span>";
+          html += '<span class="choice-part"><span class="choice-cap">AI推奨</span>';
+          if (coachIsTile) {
+            html += '<span style="font-weight:800;font-size:12.5px">打</span>' + tileHTML(m.coach_top.action, { choice: true });
+          } else {
+            html += labelChipHTML(m.coach_top.action, { choice: true });
+          }
+          html += '<span class="pi">推奨度 <b>' + fmtPi(m.coach_top.pi) + "</b></span></span>";
+          html += "</div></td>";
+          html += '<td class="c-rank rank-cell" data-label="順位">' + esc(m.rank) + "</td>";
+          html += '<td class="c-sev" data-label="判定"><span class="badge ' + sevBadgeCls(m.severity) + '">' + esc(m.severity) + "</span>" +
+            (isChecked ? '<span class="badge badge-done">済</span>' : "") + "</td>";
+          html += '<td class="c-check" data-label="確認済み"><span class="row-actions">' +
+            '<button type="button" class="check-btn' + (isChecked ? " on" : "") + '" data-check="' + m.n + '" aria-pressed="' + (isChecked ? "true" : "false") + '" aria-label="' +
+            (isChecked ? "#" + m.n + " の確認済みを取り消す" : "#" + m.n + " を確認済みにする") +
+            '" title="' + (isChecked ? "確認済み（タップで取り消し）" : "確認済みにする") + '">✓</button>';
+          if (state.loadedVia === "url") {
+            html += '<button type="button" class="copy-btn small" data-copy="' + m.n + '" aria-label="#' + m.n + ' のレビューURLをコピー">URLコピー</button>';
+          }
+          html += "</span></td>";
+          html += '<td class="c-link link-cell" data-label="レビュー">';
+          if (state.loadedVia === "url") {
+            html += '<a href="' + esc(url) + '" target="_blank" rel="noopener" aria-label="Miaiでこの局面を開く" data-extlink="1">↗</a>';
+          }
+          html += "</td></tr>";
+          if (isOpen) html += detailRowHTML(data, m);
+        });
+        els.movesBody.innerHTML = html;
+      }
+
+      function detailRowHTML(data, m) {
+        var pKey = playerKeyOf(m);
+        var candidates = Array.isArray(m.pi_table) ? m.pi_table : [];
+        var html = '<tr class="detail-row"><td colspan="8"><div class="detail-box">' +
+          "<h3>" + (m.pi_table_from_top3 ? "推奨候補（上位3つ）" : "推奨候補（全候補・降順）") + "</h3>" +
+          '<div class="pi-grid">';
+        candidates.forEach(function (pair, i) {
+          var label = pair[0], pi = pair[1];
+          var isP = label != null && pKey != null && String(label) === String(pKey);
+          var isTop = i === 0;
+          html += '<span class="pi-item' + (isP ? " is-player" : "") + (isTop ? " is-top" : "") + '">' +
+            labelChipHTML(label, { small: true }) +
+            '<span class="pi"><b>' + fmtPi(pi) + "</b></span>" +
+            (isP ? '<span class="tag">自分</span>' : "") +
+            (isTop ? '<span class="tag tag-top">AI推奨</span>' : "") +
+            "</span>";
+        });
+        html += "</div>" +
+          '<p style="font-size:12px;color:var(--dim);margin:8px 0 0">「自分」バッジ＝自分の選択、「AI推奨」バッジ＝AI最善手（枠色も同じ対応）。</p>';
+        if (Array.isArray(m.reach_breakdown) && m.reach_breakdown.length) {
+          m.reach_breakdown.forEach(function (b) {
+            var best = null;
+            b.discards.forEach(function (x) { if (best === null || x.pi > best) best = x.pi; });
+            html += "<h3>立直の内訳（宣言牌）</h3>" + '<div class="pi-grid">';
+            b.discards.forEach(function (x) {
+              var isBest = best !== null && x.pi === best;
+              html += '<span class="pi-item' + (isBest ? " is-top" : "") + '">' +
+                tileHTML(x.tile, { small: true }) +
+                '<span class="pi"><b>' + fmtPi(x.pi) + "</b></span>" +
+                (isBest ? '<span class="tag tag-top">本命</span>' : "") +
+                "</span>";
+            });
+            html += "</div>" +
+              '<p style="font-size:12px;color:var(--dim);margin:8px 0 0">立直を選んだ場合に、どの牌を宣言牌にするかの内訳です（立直内での割合）。</p>';
+          });
+        }
+        if (state.loadedVia === "url") {
+          html += '<div class="detail-actions" style="margin-top:10px">' +
+            '<button type="button" class="copy-btn" data-copy="' + m.n + '" aria-label="#' + m.n + ' のレビューURLをコピー">URLコピー</button>' +
+            '<span style="font-size:12px;color:var(--dim)">この局面のレビューURLをコピー</span></div>';
+        }
+        if (m.note) html += '<div class="note-text" style="margin-top:10px">' + esc(m.note) + "</div>";
+        return html + "</div></td></tr>";
+      }
+
+      /* ================= load / clear ================= */
+      function applyDataset(data, via) {
+        state.data = data;
+        state.loadedVia = via;
+        state.open = {};
+        state.confirmReset = false;
+        state.activeSevs = defaultSevs(data); // Miaiは悪手のみ、極雀は大悪手・悪手（＋緩手が少なければ緩手も）
+        state.activeKinds = new Set(KIND_DEFS.map(function (d) { return d.kind; }));
+        state.reviewKey = reviewKeyFor(data);
+        state.checked = loadChecked(state.reviewKey);
+        render();
+      }
+      function clearAll(source) {
+        state.data = null;
+        state.loadedVia = null;
+        state.reviewKey = null;
+        state.checked = new Set();
+        state.open = {};
+        state.confirmReset = false;
+        els.intakeFallback.hidden = true;
+        render();
+        if (source === "intake") {
+          els.urlInput.value = "";
+          setMsg(els.pasteMsg, "ok", "");
+          setMsg(els.intakeMsg, "ok", "クリアしました。");
+        } else if (source === "paste") {
+          els.pasteBox.value = "";
+          if (els.gokujanUrlInput) els.gokujanUrlInput.value = "";
+          setMsg(els.pasteMsg, "ok", "クリアしました.");
+        } else {
+          setMsg(els.pasteMsg, "ok", "");
+        }
+      }
+      function setLoading(on) {
+        state.loading = on;
+        els.loadBtn.disabled = on;
+        els.intakeClearBtn.disabled = on;
+        els.loadBtn.textContent = on ? "抽出中…" : "読み込む";
+        els.loadingLine.hidden = !on;
+      }
+      function fetchReviewResponse(url) {
+        // 通信そのものの失敗（fetchの拒否＝ブラウザ側で届いていない）だけ、
+        // 少し待って1回だけ自動でやり直す。HTTPエラーは対象外。
+        function attempt() { return fetch(url); }
+        return attempt().catch(function () {
+          return new Promise(function (resolve) { setTimeout(resolve, 800); }).then(attempt);
+        });
+      }
+      function handleLoadGokujan(raw) {
+        var rid = parseGokujanId(raw);
+        if (!rid) {
+          setMsg(els.intakeMsg, "err", "極雀のレビューIDを読み取れませんでした。");
+          return;
+        }
+        setMsg(els.intakeMsg, "ok", "");
+        els.intakeFallback.hidden = true;
+        setLoading(true);
+        fetch("/api/gokujan?id=" + encodeURIComponent(rid))
+          .then(function (r) {
+            return r.json().catch(function () { return null; }).then(function (body) {
+              if (!r.ok) {
+                var em = body && body.error ? String(body.error) : "極雀の解析データを取得できませんでした（HTTP " + r.status + "）";
+                throw new Error(em);
+              }
+              return body;
+            });
+          })
+          .then(function (json) {
+            var data = convertGokujan(json, GOKUJAN_BASE + "/review/" + rid);
+            applyDataset(data, "url");
+            setMsg(els.intakeMsg, "ok", "読み込みました：AIと分かれた " + data.moves.length + " 手を抽出しました。");
+          })
+          .catch(function (e) {
+            if (e && e.name === "TypeError") {
+              setMsg(els.intakeMsg, "err", "極雀のURL読み込みは、このサイトのAPI機能が有効なホスティングでのみ使えます。下の「JSONを貼って読み込む」の極雀の手順でも読み込めます。");
+            } else {
+              setMsg(els.intakeMsg, "err", e && e.message ? e.message : "読み込みに失敗しました。");
+            }
+          })
+          .then(function () { setLoading(false); });
+      }
+      function handleLoad() {
+        var raw = els.urlInput.value.trim();
+        if (!raw) {
+          setMsg(els.intakeMsg, "err", "レビューURLを入力してください。");
+          return;
+        }
+        if (/gokujan\.com/.test(raw) || /\/review\//.test(raw)) { handleLoadGokujan(raw); return; }
+        var rid = parseReviewId(raw);
+        if (!rid) {
+          setMsg(els.intakeMsg, "err", "レビューIDを読み取れませんでした。");
+          return;
+        }
+        if (/^[0-9a-fA-F]{16}$/.test(raw)) { handleLoadGokujan(raw); return; }
+        setMsg(els.intakeMsg, "ok", "");
+        els.intakeFallback.hidden = true;
+        setLoading(true);
+        var apiUrl = MIAI_BASE + "/api/reviews/" + encodeURIComponent(rid);
+        fetchReviewResponse(apiUrl)
+          .then(function (r) {
+            if (!r.ok) {
+              return r.json().catch(function () { return null; }).then(function (body) {
+                var detail = body && body.detail && body.detail.message ? String(body.detail.message) : "";
+                throw new Error("Miaiからレビューを取得できませんでした（HTTP " + r.status + "）" +
+                  (detail ? "：" + detail : "。IDが正しいか確認してください。"));
+              });
+            }
+            return r.json();
+          })
+          .then(function (json) {
+            var data = convertReview(rid, json);
+            applyDataset(data, "url");
+            setMsg(els.intakeMsg, "ok", "読み込みました：AIと分かれた " + data.moves.length + " 手を抽出しました。");
+          })
+          .catch(function (e) {
+            if (e && e.name === "TypeError") {
+              // fetch自体が拒否された＝このブラウザ環境からMiaiへ届いていない。
+              // 生JSONの貼り付けに誘導する（そちらは通信を伴わない）。
+              setMsg(els.intakeMsg, "err", "Miaiへ接続できませんでした（このブラウザ環境では外部サイトへの通信がブロックされることがあります）。");
+              els.apiLink.href = apiUrl;
+              els.intakeFallback.hidden = false;
+            } else {
+              setMsg(els.intakeMsg, "err", e && e.message ? e.message : "読み込みに失敗しました。");
+            }
+          })
+          .then(function () { setLoading(false); });
+      }
+      function handlePasteLoad() {
+        var txt = els.pasteBox.value.trim();
+        if (!txt) {
+          setMsg(els.pasteMsg, "err", "JSONが空です。");
+          return;
+        }
+        try {
+          var parsed = JSON.parse(txt);
+          // 極雀の解析データ生JSON（{review: {kyokus: [...]}}）なら、extract.py と同じ変換を通す
+          if (parsed && typeof parsed === "object" && parsed.review && Array.isArray(parsed.review.kyokus)) {
+            var gUrl = els.gokujanUrlInput ? els.gokujanUrlInput.value.trim() : "";
+            var convertedG = convertGokujan(parsed, gUrl);
+            applyDataset(convertedG, gUrl ? "url" : "paste");
+            setMsg(els.pasteMsg, "ok", "読み込みました（極雀の生データから変換：" + convertedG.moves.length + "手）。");
+            window.scrollTo({ top: 0, behavior: "smooth" });
+            return;
+          }
+          // Miai APIの生JSON（{id, status, review}）なら、URL読み込みと同じ変換を通す
+          if (parsed && typeof parsed === "object" && parsed.review && typeof parsed.review === "object" && "status" in parsed) {
+            var rid = typeof parsed.id === "string" ? parsed.id : "";
+            var converted = convertReview(rid, parsed);
+            applyDataset(converted, rid ? "url" : "paste");
+            setMsg(els.pasteMsg, "ok", "読み込みました（Miaiの生データから変換：" + converted.moves.length + "手）。");
+            window.scrollTo({ top: 0, behavior: "smooth" });
+            return;
+          }
+          var normalized = normalizeDataset(parsed);
+          if (!normalized) throw new Error("moves 配列（各手に player / coach_top）が必要です");
+          applyDataset(normalized, "paste");
+          setMsg(els.pasteMsg, "ok", "読み込みました（" + normalized.moves.length + "手）。");
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        } catch (e) {
+          setMsg(els.pasteMsg, "err", "読み込めませんでした：" + (e && e.message ? e.message : "JSONの解析に失敗しました"));
+        }
+      }
+
+      /* ================= events ================= */
+      els.loadBtn.addEventListener("click", handleLoad);
+      els.urlInput.addEventListener("keydown", function (e) { if (e.key === "Enter") handleLoad(); });
+      els.intakeClearBtn.addEventListener("click", function () { clearAll("intake"); });
+      els.summaryClearBtn.addEventListener("click", function () { clearAll("summary"); });
+      els.pasteLoadBtn.addEventListener("click", handlePasteLoad);
+      els.pasteClearBtn.addEventListener("click", function () { clearAll("paste"); });
+      els.hideCheckedChip.addEventListener("click", function () {
+        state.hideChecked = !state.hideChecked;
+        renderControls(state.data);
+        renderRows(state.data);
+      });
+      els.movesBody.addEventListener("click", function (e) {
+        var checkBtn = e.target.closest("[data-check]");
+        if (checkBtn) {
+          e.stopPropagation();
+          var n1 = parseInt(checkBtn.getAttribute("data-check"), 10);
+          var mv = state.data.moves.find(function (x) { return x.n === n1; });
+          if (mv) {
+            var key = moveKey(mv);
+            if (state.checked.has(key)) state.checked.delete(key);
+            else state.checked.add(key);
+            if (state.reviewKey) saveChecked(state.reviewKey, state.checked);
+            render();
+          }
+          return;
+        }
+        var copyBtn = e.target.closest("[data-copy]");
+        if (copyBtn) {
+          e.stopPropagation();
+          var n2 = parseInt(copyBtn.getAttribute("data-copy"), 10);
+          var mv2 = state.data.moves.find(function (x) { return x.n === n2; });
+          if (mv2) {
+            var url = deepLink(state.data, mv2);
+            copyToClipboard(url).then(function (ok) {
+              var orig = copyBtn.textContent;
+              copyBtn.textContent = ok ? "コピーした" : "コピー失敗";
+              window.setTimeout(function () { copyBtn.textContent = orig; }, 1800);
+            });
+          }
+          return;
+        }
+        if (e.target.closest("[data-extlink]")) return; // ↗リンクは行トグルにしない
+        var tr = e.target.closest("tr.move-row");
+        if (tr) {
+          var n3 = parseInt(tr.getAttribute("data-n"), 10);
+          state.open[n3] = !state.open[n3];
+          renderRows(state.data);
+        }
+      });
+      els.movesBody.addEventListener("keydown", function (e) {
+        if (e.key !== "Enter" && e.key !== " ") return;
+        var tr = e.target.closest("tr.move-row");
+        if (tr && e.target === tr) {
+          e.preventDefault();
+          var n = parseInt(tr.getAttribute("data-n"), 10);
+          state.open[n] = !state.open[n];
+          renderRows(state.data);
+        }
+      });
+
+      /* legend tiles */
+      els.legendTiles.innerHTML = ["1m", "9m", "5mr", "1p", "5p", "5pr", "1s", "5s", "9s", "E", "S", "W", "N", "P", "F", "C"]
+        .map(function (c) { return tileHTML(c, {}); }).join("");
+
+      render();
+    </script>
+  </body>
+</html>
