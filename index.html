@@ -226,6 +226,9 @@
       table.moves tbody tr.move-row.is-checked { background: rgba(2, 6, 23, 0.35); }
       table.moves tbody tr.move-row.is-checked td { opacity: .62; }
       table.moves tbody tr.move-row.is-checked td.c-done { opacity: 1; }
+      @keyframes rowLeave { 0% { opacity: 1; } 35% { opacity: 0.6; } 100% { opacity: 0; } }
+      table.moves tbody tr.is-leaving { animation: rowLeave .5s ease forwards; }
+      @media (prefers-reduced-motion: reduce) { table.moves tbody tr.is-leaving { animation-duration: .05s; } }
       table.moves td.c-done { width: 40px; }
       .row-actions { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
       .check-btn {
@@ -1249,7 +1252,9 @@
         activeKinds: new Set(KIND_DEFS.map(function (d) { return d.kind; })),
         open: {},
         confirmReset: false,
-        loading: false
+        loading: false,
+        leaving: {},
+        leaveTimers: {}
       };
 
       var els = {};
@@ -1459,7 +1464,7 @@
         return data.moves.filter(function (m) {
           return state.activeSevs.has(m.severity) &&
             state.activeKinds.has(kindOf(m)) &&
-            !(state.hideChecked && state.checked.has(moveKey(m)));
+            !(state.hideChecked && state.checked.has(moveKey(m)) && !state.leaving[m.n]);
         }).sort(function (a, b) { return a.n - b.n; });
       }
 
@@ -1473,7 +1478,7 @@
           var url = deepLink(data, m);
           var hasHand = (Array.isArray(m.tehai) && m.tehai.length > 0) || (Array.isArray(m.fuuros) && m.fuuros.length > 0);
           var coachIsTile = isTileCode(m.coach_top.action);
-          html += '<tr class="move-row' + (isChecked ? " is-checked" : "") + '" tabindex="0" aria-expanded="' + (isOpen ? "true" : "false") + '" title="タップで詳細を開く" data-n="' + m.n + '">';
+          html += '<tr class="move-row' + (isChecked ? " is-checked" : "") + (state.leaving[m.n] ? " is-leaving" : "") + '" tabindex="0" aria-expanded="' + (isOpen ? "true" : "false") + '" title="タップで詳細を開く" data-n="' + m.n + '">';
           html += '<td class="c-done"><button type="button" class="check-btn' + (isChecked ? " on" : "") + '" data-check="' + m.n + '" aria-pressed="' + (isChecked ? "true" : "false") + '" aria-label="' +
             (isChecked ? "#" + m.n + " の確認済みを取り消す" : "#" + m.n + " を確認済みにする") +
             '" title="' + (isChecked ? "確認済み（タップで取り消し）" : "確認済みにする") + '">✓</button></td>';
@@ -1513,7 +1518,11 @@
             html += '<a href="' + esc(url) + '" target="_blank" rel="noopener" aria-label="' + (data.kind === "gokujan" ? "極雀" : "Miai") + 'でこの局面を開く" data-extlink="1">↗</a>';
           }
           html += "</td></tr>";
-          if (isOpen) html += detailRowHTML(data, m);
+          if (isOpen) {
+            var dHtml = detailRowHTML(data, m);
+            if (state.leaving[m.n]) dHtml = dHtml.replace('class="detail-row"', 'class="detail-row is-leaving"');
+            html += dHtml;
+          }
         });
         els.movesBody.innerHTML = html;
       }
@@ -1578,6 +1587,9 @@
         if (routeSyncEnabled && location.pathname !== "/") {
           try { history.pushState(null, "", "/"); } catch (e) { /* noop */ }
         }
+        Object.keys(state.leaveTimers).forEach(function (k) { window.clearTimeout(state.leaveTimers[k]); });
+        state.leaveTimers = {};
+        state.leaving = {};
         state.data = null;
         state.loadedVia = null;
         state.reviewKey = null;
@@ -1818,10 +1830,24 @@
           var mv = state.data.moves.find(function (x) { return x.n === n1; });
           if (mv) {
             var key = moveKey(mv);
-            if (state.checked.has(key)) state.checked.delete(key);
-            else state.checked.add(key);
+            if (state.leaveTimers[n1]) { window.clearTimeout(state.leaveTimers[n1]); delete state.leaveTimers[n1]; }
+            if (state.leaving[n1]) delete state.leaving[n1];
+            var nowChecked = !state.checked.has(key);
+            if (nowChecked) state.checked.add(key);
+            else state.checked.delete(key);
             if (state.reviewKey) saveChecked(state.reviewKey, state.checked);
-            render();
+            if (nowChecked && state.hideChecked) {
+              /* 即消えだと押せたか分かりにくいので、済の見た目を一瞬見せてからフェードアウトさせる */
+              state.leaving[n1] = true;
+              render();
+              state.leaveTimers[n1] = window.setTimeout(function () {
+                delete state.leaving[n1];
+                delete state.leaveTimers[n1];
+                if (state.data) render();
+              }, 520);
+            } else {
+              render();
+            }
           }
           return;
         }
