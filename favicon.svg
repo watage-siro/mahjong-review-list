@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- 手書き風の麻雀牌（中）アイコン -->
+  <g transform="rotate(-2 32 32)">
+    <rect x="9" y="5" width="46" height="54" rx="8" ry="9" fill="#ffffff" stroke="#1e293b" stroke-width="3.2" stroke-linejoin="round"/>
+    <g stroke="#d43a2f" stroke-linecap="round" stroke-linejoin="round" fill="none">
+      <path d="M22.5 21.5 L41.8 20.8 L42.4 35.2 L21.9 36.1 Z" stroke-width="3.6"/>
+      <path d="M33.2 13.5 L31.6 50.8" stroke-width="4.2"/>
+    </g>
+  </g>
+</svg>
