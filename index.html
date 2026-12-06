@@ -1554,11 +1554,6 @@
               '<p style="font-size:12px;color:var(--dim);margin:8px 0 0">立直を選んだ場合に、どの牌を宣言牌にするかの内訳です（立直内での割合）。</p>';
           });
         }
-        if (state.loadedVia === "url") {
-          html += '<div class="detail-actions" style="margin-top:10px">' +
-            '<button type="button" class="copy-btn" data-copy="' + m.n + '" aria-label="#' + m.n + ' のレビューURLをコピー">URLコピー</button>' +
-            '<span style="font-size:12px;color:var(--dim)">この局面のレビューURLをコピー</span></div>';
-        }
         if (m.note) html += '<div class="note-text" style="margin-top:10px">' + esc(m.note) + "</div>";
         return html + "</div></td></tr>";
       }
