@@ -291,6 +291,8 @@
       .msg.ok { color: var(--accent); }
       .msg.err { color: var(--err); }
       footer.app-footer { margin-top: 22px; font-size: 12px; color: var(--dim); text-align: center; }
+      .to-top { position: fixed; right: 16px; bottom: 16px; z-index: 60; width: 48px; height: 48px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 20px; font-weight: 900; cursor: pointer; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35); display: flex; align-items: center; justify-content: center; }
+      .to-top:hover { background: var(--accent-soft); }
       .chev { font-size: 11px; color: var(--dim); }
       [hidden] { display: none !important; }
     </style>
@@ -474,6 +476,7 @@
         データ出典：Miai（riichi.miai.moe）／極雀（gokujan.com）のAIレビュー解析データ ・ 推奨度はAIの推奨度（%）
       </footer>
     </div>
+    <button type="button" class="to-top" id="toTopBtn" aria-label="一番上に戻る" title="一番上に戻る" hidden>⇧</button>
     <script>
       "use strict";
       var MIAI_BASE = "https://riichi.miai.moe";
@@ -1793,6 +1796,13 @@
       });
 
       /* ================= events ================= */
+      var toTopBtn = document.getElementById("toTopBtn");
+      window.addEventListener("scroll", function () {
+        toTopBtn.hidden = window.scrollY < 600;
+      }, { passive: true });
+      toTopBtn.addEventListener("click", function () {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
       els.loadBtn.addEventListener("click", handleLoad);
       els.urlInput.addEventListener("keydown", function (e) { if (e.key === "Enter") handleLoad(); });
       els.intakeClearBtn.addEventListener("click", function () { clearAll("intake"); });
